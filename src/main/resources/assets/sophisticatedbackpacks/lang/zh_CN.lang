@@ -335,3 +335,6 @@ keybind.sophisticatedbackpacks.toggle_upgrade_4=打开/关闭第四个插槽中�
 keybind.sophisticatedbackpacks.toggle_upgrade_5=打开/关闭第五个插槽中的升级卡
 keybind.sophisticatedbackpacks.tool_swap=基于所指方块/实体替换工具
 fluid.sophisticatedbackpacks.xp=经验
+
+item.record.badapple.desc=Bad Apple
+item.record.duvet.desc=Duvet

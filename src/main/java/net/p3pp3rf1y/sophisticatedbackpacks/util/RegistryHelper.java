@@ -22,6 +22,15 @@ public final class RegistryHelper {
 		return item;
 	}
 
+	/** Registers a music disc (unlocalized name "record" so it shows up as "Music Disc" like vanilla records). */
+	public static <T extends Item> T registerRecord(T item, String name, String textureName) {
+		item.setUnlocalizedName("record");
+		item.setTextureName(MOD_ID + ":" + textureName);
+		item.setCreativeTab(SophisticatedBackpacks.tab);
+		GameRegistry.registerItem(item, name);
+		return item;
+	}
+
 	/** Registers a block without an ItemBlock (the item form is a separate BackpackItem under the same name). */
 	public static <T extends Block> T registerBlock(T block, String name) {
 		block.setBlockName(MOD_ID + "." + name);

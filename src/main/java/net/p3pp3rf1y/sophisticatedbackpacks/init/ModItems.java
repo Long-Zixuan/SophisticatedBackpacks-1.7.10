@@ -64,6 +64,9 @@ public final class ModItems {
 
 	public static Item UPGRADE_BASE;
 
+	public static Item RECORD_BADAPPLE;
+	public static Item RECORD_DUVET;
+
 	public static void registerItems() {
 		Config.Common cfg = Config.COMMON;
 
@@ -119,6 +122,13 @@ public final class ModItems {
 		XP_PUMP_UPGRADE = registerUpgrade(UpgradeType.XP_PUMP, "xp_pump_upgrade");
 
 		UPGRADE_BASE = RegistryHelper.registerItem(new ItemBase().setStackSize(16), "upgrade_base");
+
+		RECORD_BADAPPLE = RegistryHelper.registerRecord(
+				new net.p3pp3rf1y.sophisticatedbackpacks.upgrades.jukebox.ItemCustomRecord("badapple"), "record_badapple",
+				"record_badapple");
+		RECORD_DUVET = RegistryHelper.registerRecord(
+				new net.p3pp3rf1y.sophisticatedbackpacks.upgrades.jukebox.ItemCustomRecord("duvet"), "record_duvet",
+				"record_duvet");
 
 		registerDispenseBehaviors();
 	}

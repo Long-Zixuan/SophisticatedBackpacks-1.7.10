@@ -1,0 +1,10 @@
+{
+  "records.badapple": {
+    "category": "record",
+    "sounds": [{"name": "records/badapple", "stream": true}]
+  },
+  "records.duvet": {
+    "category": "record",
+    "sounds": [{"name": "records/duvet", "stream": true}]
+  }
+}
