@@ -8,6 +8,7 @@ import net.minecraft.inventory.Container;
 import net.minecraft.inventory.ICrafting;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeItemBase;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeType;
@@ -18,13 +19,18 @@ import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.jukebox.JukeboxUpgradeWrapp
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.tank.TankUpgradeWrapper;
 
 public class BackpackContainer extends Container {
-	public static final int MAIN_SLOT_X = 8;
+	public static final int CONTENT_LEFT = 16;
+	public static final int MAIN_SLOT_X = CONTENT_LEFT + 8;
 	public static final int MAIN_SLOT_Y = 18;
-	public static final int SLOT_BACKGROUND_X = 7;
+	public static final int SLOT_BACKGROUND_X = CONTENT_LEFT + 7;
 	public static final int SLOT_BACKGROUND_Y = 17;
-	public static final int UPGRADE_SLOT_X = -15;
-	public static final int TAB_PANEL_GAP = 26;
+	public static final int UPGRADE_SLOT_X = CONTENT_LEFT - 15;
+	public static final int TAB_PANEL_GAP = 0;
 	public static final int TAB_PANEL_WIDTH = 76;
+	public static final int TAB_TOP = 4;
+	public static final int TAB_HEIGHT = 24;
+	public static final int TAB_SPACING = 1;
+	public static final int TAB_WIDTH = 21;
 
 	private final BackpackWrapper wrapper;
 	private final int upgradeSlotCount;
@@ -158,7 +164,86 @@ public class BackpackContainer extends Container {
 	}
 
 	public int getTabPanelX() {
-		return getPanelWidth() + TAB_PANEL_GAP;
+		return CONTENT_LEFT + getPanelWidth();
+	}
+
+	/** Width of the whole GUI content (upgrade column + panel + tab column + open tab content). */
+	public int getContentWidth() {
+		return CONTENT_LEFT + getPanelWidth() + 90;
+	}
+
+	/** Container slot index of the first tab (cooking/filter/jukebox) slot. */
+	public int getTabSlotsStart() {
+		return cookingSlotsStart;
+	}
+
+	/** Y of the tab at the given index (tabs are stacked top to bottom on the right of the panel). */
+	public int getTabY(int tabIndex) {
+		return TAB_TOP + tabIndex * (TAB_HEIGHT + TAB_SPACING);
+	}
+
+	/** Tab index for an upgrade slot = number of settings-upgrades stored before it. */
+	public int getTabIndexForSlot(int upgradeSlot) {
+		int index = 0;
+		for (int i = 0; i < upgradeSlot && i < upgradeSlotCount; i++) {
+			if (hasSettingsUpgrade(i)) {
+				index++;
+			}
+		}
+		return index;
+	}
+
+	public boolean hasSettingsUpgrade(int upgradeSlot) {
+		ItemStack stack = wrapper.getUpgradeInventory().getStackInSlot(upgradeSlot);
+		return stack != null && stack.getItem() instanceof UpgradeItemBase
+				&& hasSettings(((UpgradeItemBase) stack.getItem()).getUpgradeType());
+	}
+
+	public int getOpenTabY() {
+		int openTab = wrapper.getOpenTabId();
+		if (openTab < 0 || openTab >= upgradeSlotCount) {
+			return 0;
+		}
+		return getTabY(getTabIndexForSlot(openTab));
+	}
+
+	public int getOpenTabWidth() {
+		if (cookingSlotsVisible) {
+			return 68 + 6;
+		}
+		if (filterSlotsVisible) {
+			return openFilterSlotsInRow * 18 + 6;
+		}
+		if (jukeboxSlotsVisible) {
+			return 18 + 6;
+		}
+		if (openTank != null || openBattery != null) {
+			return 60;
+		}
+		return 0;
+	}
+
+	public int getOpenTabHeight() {
+		if (cookingSlotsVisible) {
+			return 24 + 54 + 7;
+		}
+		if (filterSlotsVisible) {
+			int rows = (openFilterSlotCount + Math.max(1, openFilterSlotsInRow) - 1) / Math.max(1, openFilterSlotsInRow);
+			return 24 + 21 + rows * 18 + 30 + 7;
+		}
+		if (jukeboxSlotsVisible) {
+			return 24 + 18 + 7;
+		}
+		if (openTank != null || openBattery != null) {
+			return 50;
+		}
+		return 0;
+	}
+
+	/** Y (relative to guiTop) where the filter match toggles are drawn. */
+	public int getFilterTogglesY() {
+		int rows = (openFilterSlotCount + Math.max(1, openFilterSlotsInRow) - 1) / Math.max(1, openFilterSlotsInRow);
+		return getOpenTabY() + 24 + 21 + rows * 18 + 4;
 	}
 
 	public CookingLogic getOpenCookingLogic() {
@@ -265,25 +350,27 @@ public class BackpackContainer extends Container {
 	private void setCookingSlotsVisible(boolean visible) {
 		cookingSlotsVisible = visible;
 		int off = -10000;
-		int cookX = getTabPanelX();
+		int cookX = getTabPanelX() + 4;
+		int tabY = getOpenTabY() + 25;
 		cookingInputSlot.xDisplayPosition = visible ? cookX : off;
-		cookingInputSlot.yDisplayPosition = visible ? 18 : off;
+		cookingInputSlot.yDisplayPosition = visible ? tabY : off;
 		cookingFuelSlot.xDisplayPosition = visible ? cookX : off;
-		cookingFuelSlot.yDisplayPosition = visible ? 54 : off;
-		cookingOutputSlot.xDisplayPosition = visible ? cookX + 36 : off;
-		cookingOutputSlot.yDisplayPosition = visible ? 36 : off;
+		cookingFuelSlot.yDisplayPosition = visible ? tabY + 36 : off;
+		cookingOutputSlot.xDisplayPosition = visible ? cookX + 46 : off;
+		cookingOutputSlot.yDisplayPosition = visible ? tabY + 18 : off;
 	}
 
 	private void setFilterSlotsVisible(int slotCount, int slotsInRow) {
 		filterSlotsVisible = slotCount > 0;
 		int off = -10000;
-		int panelX = getTabPanelX();
+		int panelX = getTabPanelX() + 3;
+		int topY = getOpenTabY() + 45;
 		for (int i = 0; i < filterSlots.length; i++) {
 			if (slotCount > 0 && i < slotCount) {
 				int row = i / slotsInRow;
 				int col = i % slotsInRow;
 				filterSlots[i].xDisplayPosition = panelX + col * 18;
-				filterSlots[i].yDisplayPosition = 18 + row * 18;
+				filterSlots[i].yDisplayPosition = topY + row * 18;
 			} else {
 				filterSlots[i].xDisplayPosition = off;
 				filterSlots[i].yDisplayPosition = off;
@@ -294,8 +381,8 @@ public class BackpackContainer extends Container {
 	private void setJukeboxSlotsVisible(boolean visible) {
 		jukeboxSlotsVisible = visible;
 		int off = -10000;
-		jukeboxSlot.xDisplayPosition = visible ? getTabPanelX() : off;
-		jukeboxSlot.yDisplayPosition = visible ? 18 : off;
+		jukeboxSlot.xDisplayPosition = visible ? getTabPanelX() + 4 : off;
+		jukeboxSlot.yDisplayPosition = visible ? getOpenTabY() + 25 : off;
 	}
 
 	@Override
@@ -304,26 +391,45 @@ public class BackpackContainer extends Container {
 	}
 
 	@Override
+	public void onContainerClosed(EntityPlayer player) {
+		wrapper.persist();
+		super.onContainerClosed(player);
+	}
+
+	@Override
 	public ItemStack slotClick(int slotId, int clickedButton, int mode, EntityPlayer player) {
-		// right-clicking an upgrade slot with an empty cursor toggles its settings panel
-		if (slotId >= 0 && slotId < upgradeSlotCount && mode == 0 && clickedButton == 1
-				&& player.inventory.getItemStack() == null) {
-			toggleOpenTab(slotId);
-			return null;
-		}
+		Slot clickedSlot = slotId >= 0 && slotId < inventorySlots.size() ? (Slot) inventorySlots.get(slotId) : null;
+		String before = clickedSlot == null ? "-" : describeStack(clickedSlot.getStack());
 		ItemStack result = super.slotClick(slotId, clickedButton, mode, player);
 		if (slotId >= 0 && slotId < upgradeSlotCount) {
 			ItemStack upgradeStack = wrapper.getUpgradeInventory().getStackInSlot(slotId);
-			boolean hasSettings = upgradeStack != null && upgradeStack.getItem() instanceof UpgradeItemBase
+			boolean stillHasSettings = upgradeStack != null && upgradeStack.getItem() instanceof UpgradeItemBase
 					&& hasSettings(((UpgradeItemBase) upgradeStack.getItem()).getUpgradeType());
-			if (hasSettings) {
-				wrapper.setOpenTabId(slotId);
-			} else if (wrapper.getOpenTabId() == slotId) {
+			// placing an upgrade only makes its tab button appear; the panel opens when the button is clicked.
+			// If the upgrade that had its tab open is removed, close the panel.
+			if (!stillHasSettings && wrapper.getOpenTabId() == slotId) {
 				wrapper.setOpenTabId(-1);
 			}
 			refreshOpenTab();
 		}
+		SophisticatedBackpacks.LOGGER.info("[SB-DEBUG] slotClick side=" + (player.worldObj.isRemote ? "C" : "S")
+				+ " win=" + windowId + " slot=" + slotId + " btn=" + clickedButton + " mode=" + mode
+				+ " before=" + before + " result=" + describeStack(result) + " cursor="
+				+ describeStack(player.inventory.getItemStack()) + " openTab=" + wrapper.getOpenTabId()
+				+ " idx=" + (clickedSlot == null ? -1 : clickedSlot.getSlotIndex())
+				+ " invType=" + (clickedSlot == null ? "-" : clickedSlot.inventory.getClass().getSimpleName())
+				+ " wrapperId=" + System.identityHashCode(wrapper)
+				+ " stackId=" + System.identityHashCode(wrapper.getBackpack())
+				+ " tagHasInv=" + (wrapper.getBackpack().hasTagCompound()
+						&& wrapper.getBackpack().getTagCompound().hasKey("inventory"))
+				+ " invCount=" + (wrapper.getBackpack().hasTagCompound()
+						? wrapper.getBackpack().getTagCompound().getTagList("inventory", 10).tagCount() : -1));
 		return result;
+	}
+
+	private static String describeStack(ItemStack stack) {
+		return stack == null ? "null" : stack.getItem().getUnlocalizedName() + "x" + stack.stackSize
+				+ "(nbt=" + stack.hasTagCompound() + ")";
 	}
 
 	private static boolean hasSettings(UpgradeType type) {
@@ -392,6 +498,7 @@ public class BackpackContainer extends Container {
 
 	@Override
 	public void detectAndSendChanges() {
+		wrapper.persist();
 		super.detectAndSendChanges();
 		int logicCookTime = 0;
 		int logicCookTimeTotal = 1;

@@ -6,6 +6,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.RecipeSorter;
 import net.minecraftforge.oredict.ShapedOreRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.compat.EtFuturumCompat;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BackpackDyeRecipe;
@@ -26,6 +27,15 @@ public final class ModRecipes {
 	private ModRecipes() {}
 
 	public static void init() {
+		RecipeSorter.register("sophisticatedbackpacks:backpack_upgrade", BackpackUpgradeRecipe.class,
+				RecipeSorter.Category.SHAPED, "after:minecraft:shaped");
+		RecipeSorter.register("sophisticatedbackpacks:upgrade_next_tier", UpgradeNextTierRecipe.class,
+				RecipeSorter.Category.SHAPED, "after:minecraft:shaped");
+		RecipeSorter.register("sophisticatedbackpacks:upgrade_clear", UpgradeClearRecipe.class,
+				RecipeSorter.Category.SHAPED, "after:minecraft:shaped");
+		RecipeSorter.register("sophisticatedbackpacks:backpack_dye", BackpackDyeRecipe.class,
+				RecipeSorter.Category.SHAPED, "after:minecraft:shaped");
+
 		// -- backpacks --
 		addBackpack(new ItemStack(ModItems.BACKPACK),
 				"SLS", "SCS", "LLL",

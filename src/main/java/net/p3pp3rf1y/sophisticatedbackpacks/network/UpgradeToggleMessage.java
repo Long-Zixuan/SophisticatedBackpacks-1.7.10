@@ -33,13 +33,19 @@ public class UpgradeToggleMessage implements IMessage {
 	public static class Handler implements IMessageHandler<UpgradeToggleMessage, IMessage> {
 		@Override
 		public IMessage onMessage(UpgradeToggleMessage message, MessageContext ctx) {
-			EntityPlayer player = ctx.getServerHandler().playerEntity;
-			for (BackpackWrapper wrapper : InventoryHelper.getWornBackpacks(player)) {
-				UpgradeWrapperBase upgrade = wrapper.getUpgradeHandler().getWrapperForSlot(message.slot);
-				if (upgrade != null) {
-					upgrade.toggleEnabled();
+			final EntityPlayer player = ctx.getServerHandler().playerEntity;
+			final UpgradeToggleMessage msg = message;
+			net.p3pp3rf1y.sophisticatedbackpacks.util.MainThreadTasks.runLater(new Runnable() {
+				@Override
+				public void run() {
+					for (BackpackWrapper wrapper : InventoryHelper.getWornBackpacks(player)) {
+						UpgradeWrapperBase upgrade = wrapper.getUpgradeHandler().getWrapperForSlot(msg.slot);
+						if (upgrade != null) {
+							upgrade.toggleEnabled();
+						}
+					}
 				}
-			}
+			});
 			return null;
 		}
 	}

@@ -29,14 +29,21 @@ public class RequestBackpackSyncMessage implements IMessage {
 	public static class Handler implements IMessageHandler<RequestBackpackSyncMessage, IMessage> {
 		@Override
 		public IMessage onMessage(RequestBackpackSyncMessage message, MessageContext ctx) {
-			EntityPlayerMP player = ctx.getServerHandler().playerEntity;
-			Container container = player.openContainer;
-			if (container instanceof BackpackContainer) {
-				for (int i = 0; i < container.inventorySlots.size(); i++) {
-					Slot slot = (Slot) container.inventorySlots.get(i);
-					player.sendSlotContents(container, i, slot.getStack());
+			final EntityPlayerMP player = ctx.getServerHandler().playerEntity;
+			net.p3pp3rf1y.sophisticatedbackpacks.util.MainThreadTasks.runLater(new Runnable() {
+				@Override
+				public void run() {
+					Container container = player.openContainer;
+					net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks.LOGGER.info("[SB-DEBUG] syncRequest container="
+							+ container.getClass().getSimpleName() + " slots=" + container.inventorySlots.size());
+					if (container instanceof BackpackContainer) {
+						for (int i = 0; i < container.inventorySlots.size(); i++) {
+							Slot slot = (Slot) container.inventorySlots.get(i);
+							player.sendSlotContents(container, i, slot.getStack());
+						}
+					}
 				}
-			}
+			});
 			return null;
 		}
 	}

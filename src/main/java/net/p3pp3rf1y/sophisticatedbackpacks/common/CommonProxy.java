@@ -31,6 +31,7 @@ public class CommonProxy {
 		// Common (server + client) event handlers are registered here.
 		MinecraftForge.EVENT_BUS.register(new EventHandler());
 		MinecraftForge.EVENT_BUS.register(new EntityBackpackAdditionHandler());
+		FMLCommonHandler.instance().bus().register(new ServerTickHandler());
 	}
 
 	/** Client-only: returns the running client player entity (null on server). */

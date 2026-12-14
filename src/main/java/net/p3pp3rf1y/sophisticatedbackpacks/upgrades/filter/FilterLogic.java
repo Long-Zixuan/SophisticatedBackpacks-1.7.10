@@ -21,6 +21,10 @@ public class FilterLogic {
 				return Config.COMMON.pickupUpgrade.filterSlots;
 			case ADVANCED_PICKUP:
 				return Config.COMMON.advancedPickupUpgrade.filterSlots;
+			case FILTER:
+				return Config.COMMON.filterUpgrade.filterSlots;
+			case ADVANCED_FILTER:
+				return Config.COMMON.advancedFilterUpgrade.filterSlots;
 			case MAGNET:
 				return Config.COMMON.magnetUpgrade.filterSlots;
 			case ADVANCED_MAGNET:
@@ -59,6 +63,10 @@ public class FilterLogic {
 				return Config.COMMON.pickupUpgrade.slotsInRow;
 			case ADVANCED_PICKUP:
 				return Config.COMMON.advancedPickupUpgrade.slotsInRow;
+			case FILTER:
+				return Config.COMMON.filterUpgrade.slotsInRow;
+			case ADVANCED_FILTER:
+				return Config.COMMON.advancedFilterUpgrade.slotsInRow;
 			case MAGNET:
 				return Config.COMMON.magnetUpgrade.slotsInRow;
 			case ADVANCED_MAGNET:

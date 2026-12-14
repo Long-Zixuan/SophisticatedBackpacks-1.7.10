@@ -21,6 +21,7 @@ public final class PacketHandler {
 		CHANNEL.registerMessage(InventoryInteractionMessage.Handler.class, InventoryInteractionMessage.class, nextId(), Side.SERVER);
 		CHANNEL.registerMessage(FilterToggleMessage.Handler.class, FilterToggleMessage.class, nextId(), Side.SERVER);
 		CHANNEL.registerMessage(RequestBackpackSyncMessage.Handler.class, RequestBackpackSyncMessage.class, nextId(), Side.SERVER);
+		CHANNEL.registerMessage(ToggleTabMessage.Handler.class, ToggleTabMessage.class, nextId(), Side.SERVER);
 	}
 
 	public static int nextId() {

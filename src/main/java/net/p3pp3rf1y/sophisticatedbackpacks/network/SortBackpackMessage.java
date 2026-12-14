@@ -24,10 +24,15 @@ public class SortBackpackMessage implements IMessage {
 	public static class Handler implements IMessageHandler<SortBackpackMessage, IMessage> {
 		@Override
 		public IMessage onMessage(SortBackpackMessage message, MessageContext ctx) {
-			EntityPlayer player = ctx.getServerHandler().playerEntity;
-			for (BackpackWrapper wrapper : InventoryHelper.getWornBackpacks(player)) {
-				wrapper.sort();
-			}
+			final EntityPlayer player = ctx.getServerHandler().playerEntity;
+			net.p3pp3rf1y.sophisticatedbackpacks.util.MainThreadTasks.runLater(new Runnable() {
+				@Override
+				public void run() {
+					for (BackpackWrapper wrapper : InventoryHelper.getWornBackpacks(player)) {
+						wrapper.sort();
+					}
+				}
+			});
 			return null;
 		}
 	}
