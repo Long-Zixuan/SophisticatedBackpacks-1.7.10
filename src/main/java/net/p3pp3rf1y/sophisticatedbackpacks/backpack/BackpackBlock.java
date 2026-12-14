@@ -4,18 +4,35 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.GuiHandler;
 
 public class BackpackBlock extends Block {
+	private Item backpackItem;
+
 	public BackpackBlock() {
 		super(Material.cloth);
 		setHardness(0.8F);
 		setStepSound(soundTypeCloth);
 		setHarvestLevel("shears", 0);
+	}
+
+	/** The item form of this block (the standalone BackpackItem registered under the same name). */
+	public void setBackpackItem(Item item) {
+		this.backpackItem = item;
+	}
+
+	@Override
+	public ItemStack getPickBlock(MovingObjectPosition target, World world, int x, int y, int z) {
+		if (backpackItem != null) {
+			return new ItemStack(backpackItem);
+		}
+		return super.getPickBlock(target, world, x, y, z);
 	}
 
 	@Override

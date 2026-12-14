@@ -141,7 +141,7 @@ public class FilterLogic {
 		if (stack != null) {
 			stack.writeToNBT(tag);
 		}
-		list.tagList.set(index, tag);
+		list.func_150304_a(index, tag);
 	}
 
 	public boolean matchesFilter(ItemStack stack) {

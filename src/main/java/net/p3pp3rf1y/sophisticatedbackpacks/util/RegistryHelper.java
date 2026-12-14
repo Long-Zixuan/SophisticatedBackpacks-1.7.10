@@ -22,12 +22,14 @@ public final class RegistryHelper {
 		return item;
 	}
 
-	/** Registers a block (with a standard ItemBlock) and its unlocalized/texture names. */
+	/** Registers a block without an ItemBlock (the item form is a separate BackpackItem under the same name). */
 	public static <T extends Block> T registerBlock(T block, String name) {
 		block.setBlockName(MOD_ID + "." + name);
 		block.setBlockTextureName(MOD_ID + ":" + name);
 		block.setCreativeTab(SophisticatedBackpacks.tab);
-		GameRegistry.registerBlock(block, name);
+		// null itemclass => block only, no auto-generated ItemBlock, otherwise its name collides
+		// with the matching BackpackItem registered in ModItems.
+		GameRegistry.registerBlock(block, null, name);
 		return block;
 	}
 

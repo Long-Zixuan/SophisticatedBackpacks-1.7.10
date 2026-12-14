@@ -46,6 +46,9 @@ public class BackpackItem extends ItemBase {
 		this.numberOfUpgradeSlots = numberOfUpgradeSlots;
 		this.block = block;
 		this.fireResistant = fireResistant;
+		if (block instanceof BackpackBlock) {
+			((BackpackBlock) block).setBackpackItem(this);
+		}
 		setMaxStackSize(1);
 	}
 
@@ -170,7 +173,7 @@ public class BackpackItem extends ItemBase {
 	}
 
 	@Override
-	public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean isCurrentItem) {
+	public void onUpdate(ItemStack stack, World world, Entity entity, int slot, boolean isCurrentItem) {
 		if (!world.isRemote && entity instanceof EntityPlayer) {
 			EntityPlayer player = (EntityPlayer) entity;
 			BackpackWrapper wrapper = new BackpackWrapper(stack);
@@ -180,7 +183,7 @@ public class BackpackItem extends ItemBase {
 				}
 			}
 		}
-		super.inventoryTick(stack, world, entity, slot, isCurrentItem);
+		super.onUpdate(stack, world, entity, slot, isCurrentItem);
 	}
 
 	@Override

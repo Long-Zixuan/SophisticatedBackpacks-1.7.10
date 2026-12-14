@@ -40,7 +40,7 @@ public class PumpUpgradeWrapper extends UpgradeWrapperBase implements ITickableU
 		}
 
 		if (FluidContainerRegistry.isFilledContainer(held)) {
-			FluidStack fluid = FluidContainerRegistry.drainFluidContainer(held);
+			FluidStack fluid = FluidContainerRegistry.getFluidForFilledItem(held);
 			if (fluid != null && tank.fill(fluid, false) > 0) {
 				tank.fill(fluid, true);
 				ItemStack empty = held.getItem().getContainerItem(held);

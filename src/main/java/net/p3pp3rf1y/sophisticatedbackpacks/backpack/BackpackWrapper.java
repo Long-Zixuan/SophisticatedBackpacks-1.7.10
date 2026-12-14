@@ -182,7 +182,7 @@ public class BackpackWrapper implements IInventory {
 		if (stack != null) {
 			stack.writeToNBT(itemTag);
 		}
-		list.tagList.set(slot, itemTag);
+		list.func_150304_a(slot, itemTag);
 		markDirty();
 	}
 
@@ -344,7 +344,7 @@ public class BackpackWrapper implements IInventory {
 			if (stack != null) {
 				stack.writeToNBT(itemTag);
 			}
-			list.tagList.set(slot, itemTag);
+			list.func_150304_a(slot, itemTag);
 			markDirty();
 		}
 

@@ -124,11 +124,11 @@ public final class ModItems {
 	}
 
 	private static void registerDispenseBehaviors() {
-		BlockDispenser.dispenseBehaviorRegistry.put(BACKPACK, new BackpackDispenseBehavior());
-		BlockDispenser.dispenseBehaviorRegistry.put(IRON_BACKPACK, new BackpackDispenseBehavior());
-		BlockDispenser.dispenseBehaviorRegistry.put(GOLD_BACKPACK, new BackpackDispenseBehavior());
-		BlockDispenser.dispenseBehaviorRegistry.put(DIAMOND_BACKPACK, new BackpackDispenseBehavior());
-		BlockDispenser.dispenseBehaviorRegistry.put(NETHERITE_BACKPACK, new BackpackDispenseBehavior());
+		BlockDispenser.dispenseBehaviorRegistry.putObject(BACKPACK, new BackpackDispenseBehavior());
+		BlockDispenser.dispenseBehaviorRegistry.putObject(IRON_BACKPACK, new BackpackDispenseBehavior());
+		BlockDispenser.dispenseBehaviorRegistry.putObject(GOLD_BACKPACK, new BackpackDispenseBehavior());
+		BlockDispenser.dispenseBehaviorRegistry.putObject(DIAMOND_BACKPACK, new BackpackDispenseBehavior());
+		BlockDispenser.dispenseBehaviorRegistry.putObject(NETHERITE_BACKPACK, new BackpackDispenseBehavior());
 	}
 
 	private static Item registerUpgrade(UpgradeType type, String name) {

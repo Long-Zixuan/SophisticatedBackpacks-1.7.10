@@ -1,5 +1,24 @@
 buildscript {
     repositories {
+        // Tencent Cloud maven mirror (fast proxy of Maven Central, no redirects)
+        maven {
+            name = "tencent"
+            url = "https://mirrors.cloud.tencent.com/nexus/repository/maven-public/"
+        }
+        // Aliyun mirror for mavenCentral dependencies (faster from China)
+        maven {
+            name = "aliyun"
+            url = "https://maven.aliyun.com/repository/public"
+        }
+        // China mirrors of Forge Maven (BMCLAPI-backed university mirrors)
+        maven {
+            name = "bmclapi-ustc"
+            url = "https://mirrors.ustc.edu.cn/bmclapi"
+        }
+        maven {
+            name = "bmclapi-nju"
+            url = "https://mirrors.nju.edu.cn/bmclapi"
+        }
         mavenCentral()
         maven {
             name = "forge"
@@ -11,7 +30,8 @@ buildscript {
         }
     }
     dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:1.2-SNAPSHOT'
+        // anatawa12's ForgeGradle 1.2 fork: fixes the dead mcpbot versions.json URL and supports Gradle 4.4.1+ (use Gradle 7.x).
+        classpath 'com.anatawa12.forge:ForgeGradle:1.2-1.1.1'
     }
 }
 
@@ -24,7 +44,7 @@ archivesBaseName = "sophisticatedbackpacks"
 sourceCompatibility = 1.8
 targetCompatibility = 1.8
 
-// Forge 1.7.10 (last recommended build). ForgeGradle 1.2 requires Java 8 and Gradle 2.x (<= 2.14).
+// Forge 1.7.10 (last recommended build). anatawa12's ForgeGradle 1.2 fork requires Gradle 4.4.1+ and Java 8.
 minecraft {
     version = "1.7.10-10.13.4.1614-1.7.10"
     runDir = "eclipse"
@@ -33,6 +53,22 @@ minecraft {
 // Optional soft-dependency for development; the mod still runs without it.
 // Point to a local Et Futurum Requiem jar if you want to compile against its smithing-table API.
 repositories {
+    maven {
+        name = "tencent"
+        url = "https://mirrors.cloud.tencent.com/nexus/repository/maven-public/"
+    }
+    maven {
+        name = "aliyun"
+        url = "https://maven.aliyun.com/repository/public"
+    }
+    maven {
+        name = "bmclapi-ustc"
+        url = "https://mirrors.ustc.edu.cn/bmclapi"
+    }
+    maven {
+        name = "bmclapi-nju"
+        url = "https://mirrors.nju.edu.cn/bmclapi"
+    }
     mavenCentral()
 }
 
@@ -43,22 +79,18 @@ dependencies {
 }
 
 processResources {
-    // replace stuff in mcmod.info, nothing else
-    from(sourceSets.main.resources.srcDirs) {
-        include 'mcmod.info'
-        expand 'version': project.version, 'mcversion': project.minecraft.version
-    }
+    inputs.property "version", project.version
+    inputs.property "mcversion", project.minecraft.version
 
-    // copy everything else, that's not the mcmod.info
-    from(sourceSets.main.resources.srcDirs) {
-        exclude 'mcmod.info'
+    // Only mcmod.info gets the version placeholders expanded; everything else is copied as-is.
+    filesMatching('mcmod.info') {
+        expand 'version': project.version, 'mcversion': project.minecraft.version
     }
 }
 
 // Compile against Java 8; 1.7.10 targets Java 6+ but ForgeGradle 1.2 runs on 8.
 compileJava {
-    sourceCompatibility = 1.8
-    targetCompatibility = 1.8
+    options.encoding = "UTF-8"
 }
 
 jar {

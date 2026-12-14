@@ -41,15 +41,15 @@ public class Config {
 	}
 
 	private static int getInt(Configuration cfg, String category, String key, int defaultValue, String comment) {
-		return cfg.get(category, key, Integer.toString(defaultValue), Property.Type.INTEGER, comment).getInt(defaultValue);
+		return cfg.get(category, key, Integer.toString(defaultValue), comment, Property.Type.INTEGER).getInt(defaultValue);
 	}
 
 	private static boolean getBoolean(Configuration cfg, String category, String key, boolean defaultValue, String comment) {
-		return cfg.get(category, key, Boolean.toString(defaultValue), Property.Type.BOOLEAN, comment).getBoolean(defaultValue);
+		return cfg.get(category, key, Boolean.toString(defaultValue), comment, Property.Type.BOOLEAN).getBoolean(defaultValue);
 	}
 
 	private static double getDouble(Configuration cfg, String category, String key, double defaultValue, String comment) {
-		return cfg.get(category, key, Double.toString(defaultValue), Property.Type.DOUBLE, comment).getDouble(defaultValue);
+		return cfg.get(category, key, Double.toString(defaultValue), comment, Property.Type.DOUBLE).getDouble(defaultValue);
 	}
 
 	private static String getString(Configuration cfg, String category, String key, String defaultValue, String comment) {
