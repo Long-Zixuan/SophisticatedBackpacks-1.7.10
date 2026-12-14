@@ -1,0 +1,474 @@
+package net.p3pp3rf1y.sophisticatedbackpacks.backpack;
+
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * NBT-backed backpack data model. In the 1.16.x mod this data lived in a capability wrapper plus a
+ * UUID-keyed world storage; for 1.7.10 the inventory, upgrades and settings are stored directly on
+ * the backpack ItemStack's tag compound, which keeps contents bound to the item.
+ */
+public class BackpackWrapper implements IInventory {
+	public static final String INVENTORY_TAG = "inventory";
+	public static final String UPGRADE_INVENTORY_TAG = "upgradeInventory";
+	public static final String UPGRADE_SETTINGS_TAG = "upgradeSettings";
+	public static final String SETTINGS_TAG = "settings";
+	public static final String CONTENTS_UUID_TAG = "contentsUuid";
+	public static final String CLOTH_COLOR_TAG = "clothColor";
+	public static final String BORDER_COLOR_TAG = "borderColor";
+	public static final String OPEN_TAB_ID_TAG = "openTabId";
+	public static final String SORT_BY_TAG = "sortBy";
+	public static final String LOOT_TABLE_NAME_TAG = "lootTableName";
+	public static final String LOOT_PERCENTAGE_TAG = "lootPercentage";
+
+	public static final int DEFAULT_CLOTH_COLOR = 13394234;
+	public static final int DEFAULT_BORDER_COLOR = 6434330;
+
+	private final ItemStack backpack;
+	private final BackpackItem backpackItem;
+
+	public BackpackWrapper(ItemStack backpack) {
+		this.backpack = backpack;
+		this.backpackItem = (BackpackItem) backpack.getItem();
+	}
+
+	public ItemStack getBackpack() {
+		return backpack;
+	}
+
+	public BackpackItem getBackpackItem() {
+		return backpackItem;
+	}
+
+	private NBTTagCompound getOrCreateTag() {
+		if (!backpack.hasTagCompound()) {
+			backpack.setTagCompound(new NBTTagCompound());
+		}
+		return backpack.getTagCompound();
+	}
+
+	// -- contents UUID (used for tooltip / clone identity) --
+
+	public UUID getContentsUuid() {
+		NBTTagCompound tag = getOrCreateTag();
+		if (!tag.hasKey(CONTENTS_UUID_TAG)) {
+			tag.setString(CONTENTS_UUID_TAG, UUID.randomUUID().toString());
+		}
+		return UUID.fromString(tag.getString(CONTENTS_UUID_TAG));
+	}
+
+	// -- colors --
+
+	public int getClothColor() {
+		NBTTagCompound tag = getOrCreateTag();
+		return tag.hasKey(CLOTH_COLOR_TAG) ? tag.getInteger(CLOTH_COLOR_TAG) : DEFAULT_CLOTH_COLOR;
+	}
+
+	public int getBorderColor() {
+		NBTTagCompound tag = getOrCreateTag();
+		return tag.hasKey(BORDER_COLOR_TAG) ? tag.getInteger(BORDER_COLOR_TAG) : DEFAULT_BORDER_COLOR;
+	}
+
+	public void setClothColor(int color) {
+		getOrCreateTag().setInteger(CLOTH_COLOR_TAG, color);
+	}
+
+	public void setBorderColor(int color) {
+		getOrCreateTag().setInteger(BORDER_COLOR_TAG, color);
+	}
+
+	public void setColors(int clothColor, int borderColor) {
+		setClothColor(clothColor);
+		setBorderColor(borderColor);
+	}
+
+	// -- open tab / sort --
+
+	public int getOpenTabId() {
+		NBTTagCompound tag = getOrCreateTag();
+		return tag.hasKey(OPEN_TAB_ID_TAG) ? tag.getInteger(OPEN_TAB_ID_TAG) : -1;
+	}
+
+	public void setOpenTabId(int tabId) {
+		getOrCreateTag().setInteger(OPEN_TAB_ID_TAG, tabId);
+	}
+
+	public String getSortBy() {
+		NBTTagCompound tag = getOrCreateTag();
+		return tag.hasKey(SORT_BY_TAG) ? tag.getString(SORT_BY_TAG) : "NAME";
+	}
+
+	public void setSortBy(String sortBy) {
+		getOrCreateTag().setString(SORT_BY_TAG, sortBy);
+	}
+
+	// -- main inventory (IInventory) --
+
+	private NBTTagList getInventoryList() {
+		NBTTagCompound tag = getOrCreateTag();
+		NBTTagList list = tag.getTagList(INVENTORY_TAG, 10);
+		if (list.tagCount() != getSizeInventory()) {
+			list = new NBTTagList();
+			for (int i = 0; i < getSizeInventory(); i++) {
+				list.appendTag(new NBTTagCompound());
+			}
+			tag.setTag(INVENTORY_TAG, list);
+		}
+		return list;
+	}
+
+	@Override
+	public int getSizeInventory() {
+		return backpackItem.getNumberOfSlots();
+	}
+
+	public int getNumberOfUpgradeSlots() {
+		return backpackItem.getNumberOfUpgradeSlots();
+	}
+
+	@Override
+	public ItemStack getStackInSlot(int slot) {
+		if (slot < 0 || slot >= getSizeInventory()) {
+			return null;
+		}
+		NBTTagList list = getInventoryList();
+		NBTTagCompound itemTag = list.getCompoundTagAt(slot);
+		if (itemTag.hasNoTags()) {
+			return null;
+		}
+		return ItemStack.loadItemStackFromNBT(itemTag);
+	}
+
+	@Override
+	public ItemStack decrStackSize(int slot, int amount) {
+		ItemStack stack = getStackInSlot(slot);
+		if (stack == null) {
+			return null;
+		}
+		if (stack.stackSize <= amount) {
+			setInventorySlotContents(slot, null);
+			return stack;
+		}
+		ItemStack result = stack.splitStack(amount);
+		if (stack.stackSize == 0) {
+			setInventorySlotContents(slot, null);
+		} else {
+			setInventorySlotContents(slot, stack);
+		}
+		markDirty();
+		return result;
+	}
+
+	@Override
+	public ItemStack getStackInSlotOnClosing(int slot) {
+		ItemStack stack = getStackInSlot(slot);
+		setInventorySlotContents(slot, null);
+		return stack;
+	}
+
+	@Override
+	public void setInventorySlotContents(int slot, ItemStack stack) {
+		NBTTagList list = getInventoryList();
+		NBTTagCompound itemTag = new NBTTagCompound();
+		if (stack != null) {
+			stack.writeToNBT(itemTag);
+		}
+		list.tagList.set(slot, itemTag);
+		markDirty();
+	}
+
+	@Override
+	public String getInventoryName() {
+		return backpack.getDisplayName();
+	}
+
+	@Override
+	public boolean hasCustomInventoryName() {
+		return backpack.hasDisplayName();
+	}
+
+	@Override
+	public int getInventoryStackLimit() {
+		return 64 * getStackMultiplier();
+	}
+
+	public int getStackMultiplier() {
+		int multiplier = 1;
+		IInventory upgradeInv = getUpgradeInventory();
+		for (int i = 0; i < upgradeInv.getSizeInventory(); i++) {
+			ItemStack stack = upgradeInv.getStackInSlot(i);
+			if (stack != null && stack.getItem() instanceof net.p3pp3rf1y.sophisticatedbackpacks.upgrades.StackUpgradeItem) {
+				multiplier = Math.max(multiplier, ((net.p3pp3rf1y.sophisticatedbackpacks.upgrades.StackUpgradeItem) stack.getItem()).getStackSizeMultiplier());
+			}
+		}
+		return multiplier;
+	}
+
+	/** Upgrade-wrapper settings compound (per upgrade slot). */
+	public NBTTagCompound getUpgradeSettingsForSlot(int slot) {
+		NBTTagCompound tag = getOrCreateTag();
+		NBTTagCompound settings = tag.hasKey(UPGRADE_SETTINGS_TAG) ? tag.getCompoundTag(UPGRADE_SETTINGS_TAG) : new NBTTagCompound();
+		String key = Integer.toString(slot);
+		if (!settings.hasKey(key)) {
+			settings.setTag(key, new NBTTagCompound());
+		}
+		tag.setTag(UPGRADE_SETTINGS_TAG, settings);
+		return settings.getCompoundTag(key);
+	}
+
+	private net.p3pp3rf1y.sophisticatedbackpacks.upgrades.BackpackUpgradeHandler upgradeHandler;
+
+	public net.p3pp3rf1y.sophisticatedbackpacks.upgrades.BackpackUpgradeHandler getUpgradeHandler() {
+		if (upgradeHandler == null) {
+			upgradeHandler = new net.p3pp3rf1y.sophisticatedbackpacks.upgrades.BackpackUpgradeHandler(this);
+		}
+		return upgradeHandler;
+	}
+
+	/** Fluid handler for the backpack item (empty when no tank upgrade is present). */
+	public net.minecraftforge.fluids.IFluidHandler getFluidHandler() {
+		return new BackpackFluidHandler(this);
+	}
+
+	/** Energy storage for the backpack item (null when no battery upgrade is present). */
+	public net.p3pp3rf1y.sophisticatedbackpacks.api.IEnergyStorage getEnergyStorage() {
+		for (net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeWrapperBase upgrade
+				: getUpgradeHandler().getWrappersThatImplement(net.p3pp3rf1y.sophisticatedbackpacks.api.IEnergyStorage.class)) {
+			return (net.p3pp3rf1y.sophisticatedbackpacks.api.IEnergyStorage) upgrade;
+		}
+		return null;
+	}
+
+	@Override
+	public void markDirty() {
+	}
+
+	@Override
+	public boolean isUseableByPlayer(EntityPlayer player) {
+		return true;
+	}
+
+	@Override
+	public void openInventory() {
+	}
+
+	@Override
+	public void closeInventory() {
+	}
+
+	@Override
+	public boolean isItemValidForSlot(int slot, ItemStack stack) {
+		if (stack.getItem() instanceof BackpackItem) {
+			return getUpgradeHandler().hasUpgrade(net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeType.INCEPTION);
+		}
+		return true;
+	}
+
+	// -- upgrade inventory --
+
+	public UpgradeInventory getUpgradeInventory() {
+		return new UpgradeInventory();
+	}
+
+	public class UpgradeInventory implements IInventory {
+		private NBTTagList getUpgradeList() {
+			NBTTagCompound tag = getOrCreateTag();
+			NBTTagList list = tag.getTagList(UPGRADE_INVENTORY_TAG, 10);
+			if (list.tagCount() != getSizeInventory()) {
+				list = new NBTTagList();
+				for (int i = 0; i < getSizeInventory(); i++) {
+					list.appendTag(new NBTTagCompound());
+				}
+				tag.setTag(UPGRADE_INVENTORY_TAG, list);
+			}
+			return list;
+		}
+
+		@Override
+		public int getSizeInventory() {
+			return backpackItem.getNumberOfUpgradeSlots();
+		}
+
+		@Override
+		public ItemStack getStackInSlot(int slot) {
+			if (slot < 0 || slot >= getSizeInventory()) {
+				return null;
+			}
+			NBTTagCompound itemTag = getUpgradeList().getCompoundTagAt(slot);
+			if (itemTag.hasNoTags()) {
+				return null;
+			}
+			return ItemStack.loadItemStackFromNBT(itemTag);
+		}
+
+		@Override
+		public ItemStack decrStackSize(int slot, int amount) {
+			ItemStack stack = getStackInSlot(slot);
+			if (stack == null) {
+				return null;
+			}
+			if (stack.stackSize <= amount) {
+				setInventorySlotContents(slot, null);
+				return stack;
+			}
+			ItemStack result = stack.splitStack(amount);
+			if (stack.stackSize == 0) {
+				setInventorySlotContents(slot, null);
+			} else {
+				setInventorySlotContents(slot, stack);
+			}
+			markDirty();
+			return result;
+		}
+
+		@Override
+		public ItemStack getStackInSlotOnClosing(int slot) {
+			ItemStack stack = getStackInSlot(slot);
+			setInventorySlotContents(slot, null);
+			return stack;
+		}
+
+		@Override
+		public void setInventorySlotContents(int slot, ItemStack stack) {
+			NBTTagList list = getUpgradeList();
+			NBTTagCompound itemTag = new NBTTagCompound();
+			if (stack != null) {
+				stack.writeToNBT(itemTag);
+			}
+			list.tagList.set(slot, itemTag);
+			markDirty();
+		}
+
+		@Override
+		public String getInventoryName() {
+			return backpack.getDisplayName() + ".upgrades";
+		}
+
+		@Override
+		public boolean hasCustomInventoryName() {
+			return false;
+		}
+
+		@Override
+		public int getInventoryStackLimit() {
+			return 1;
+		}
+
+		@Override
+		public void markDirty() {
+		}
+
+		@Override
+		public boolean isUseableByPlayer(EntityPlayer player) {
+			return true;
+		}
+
+		@Override
+		public void openInventory() {
+		}
+
+		@Override
+		public void closeInventory() {
+		}
+
+		@Override
+		public boolean isItemValidForSlot(int slot, ItemStack stack) {
+			return stack.getItem() instanceof net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeItemBase;
+		}
+	}
+
+	/** Deep-copies the backpack item (fresh contents UUID). */
+	public ItemStack cloneBackpack() {
+		ItemStack copy = backpack.copy();
+		if (copy.hasTagCompound()) {
+			NBTTagCompound tag = (NBTTagCompound) copy.getTagCompound().copy();
+			tag.removeTag(CONTENTS_UUID_TAG);
+			copy.setTagCompound(tag);
+		}
+		return copy;
+	}
+
+	/** Merges stacks and sorts the inventory by the configured sort mode (NAME or COUNT). */
+	public void sort() {
+		int limit = getInventoryStackLimit();
+		List<ItemStack> stacks = new ArrayList<ItemStack>();
+		for (int i = 0; i < getSizeInventory(); i++) {
+			ItemStack stack = getStackInSlot(i);
+			if (stack != null) {
+				stacks.add(stack);
+				setInventorySlotContents(i, null);
+			}
+		}
+
+		// merge
+		for (int i = 0; i < stacks.size(); i++) {
+			ItemStack a = stacks.get(i);
+			if (a == null) {
+				continue;
+			}
+			int max = Math.min(limit, a.getMaxStackSize());
+			for (int j = i + 1; j < stacks.size(); j++) {
+				ItemStack b = stacks.get(j);
+				if (b != null && a.stackSize < max && a.isItemEqual(b) && ItemStack.areItemStackTagsEqual(a, b)) {
+					int move = Math.min(b.stackSize, max - a.stackSize);
+					a.stackSize += move;
+					b.stackSize -= move;
+					if (b.stackSize <= 0) {
+						stacks.set(j, null);
+					}
+				}
+			}
+		}
+
+		List<ItemStack> nonNull = new ArrayList<ItemStack>();
+		for (ItemStack stack : stacks) {
+			if (stack != null) {
+				nonNull.add(stack);
+			}
+		}
+		String sortBy = getSortBy();
+		Comparator<ItemStack> comparator;
+		if ("COUNT".equals(sortBy)) {
+			comparator = new Comparator<ItemStack>() {
+				@Override
+				public int compare(ItemStack a, ItemStack b) {
+					int diff = b.stackSize - a.stackSize;
+					if (diff != 0) {
+						return diff;
+					}
+					return a.getDisplayName().compareTo(b.getDisplayName());
+				}
+			};
+		} else {
+			// NAME (default) — by display name, then item damage
+			comparator = new Comparator<ItemStack>() {
+				@Override
+				public int compare(ItemStack a, ItemStack b) {
+					int diff = a.getDisplayName().compareTo(b.getDisplayName());
+					if (diff != 0) {
+						return diff;
+					}
+					return a.getItemDamage() - b.getItemDamage();
+				}
+			};
+		}
+		Collections.sort(nonNull, comparator);
+
+		int index = 0;
+		for (ItemStack stack : nonNull) {
+			if (index >= getSizeInventory()) {
+				break;
+			}
+			setInventorySlotContents(index++, stack);
+		}
+	}
+}

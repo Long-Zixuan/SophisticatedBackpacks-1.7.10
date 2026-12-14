@@ -1,0 +1,16 @@
+[
+  {
+    "modid": "sophisticatedbackpacks",
+    "name": "Sophisticated Backpacks",
+    "description": "Sophisticated and upgradeable backpacks with many upgrades. Ported to Minecraft 1.7.10.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "",
+    "updateUrl": "",
+    "authorList": ["p3pp3rf1y", "LoongLy"],
+    "credits": "Original mod by p3pp3rf1y (https://github.com/P3pp3rF1y/SophisticatedBackpacks)",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  }
+]
