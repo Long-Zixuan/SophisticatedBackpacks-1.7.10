@@ -20,6 +20,7 @@ public final class PacketHandler {
 		CHANNEL.registerMessage(UpgradeToggleMessage.Handler.class, UpgradeToggleMessage.class, nextId(), Side.SERVER);
 		CHANNEL.registerMessage(InventoryInteractionMessage.Handler.class, InventoryInteractionMessage.class, nextId(), Side.SERVER);
 		CHANNEL.registerMessage(FilterToggleMessage.Handler.class, FilterToggleMessage.class, nextId(), Side.SERVER);
+		CHANNEL.registerMessage(RequestBackpackSyncMessage.Handler.class, RequestBackpackSyncMessage.class, nextId(), Side.SERVER);
 	}
 
 	public static int nextId() {

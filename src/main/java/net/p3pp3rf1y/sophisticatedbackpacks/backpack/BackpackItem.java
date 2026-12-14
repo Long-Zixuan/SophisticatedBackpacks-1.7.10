@@ -156,6 +156,8 @@ public class BackpackItem extends ItemBase {
 			TileEntity te = world.getTileEntity(px, py, pz);
 			if (te instanceof BackpackTileEntity) {
 				((BackpackTileEntity) te).setBackpack(stack.copy());
+				// send the tile entity description to clients so the backpack renders and the GUI can resolve it there too
+				world.markBlockForUpdate(px, py, pz);
 			}
 			world.playSoundEffect(px + 0.5D, py + 0.5D, pz + 0.5D, block.stepSound.getBreakSound(),
 					(block.stepSound.getVolume() + 1.0F) / 2.0F, block.stepSound.getPitch() * 0.8F);

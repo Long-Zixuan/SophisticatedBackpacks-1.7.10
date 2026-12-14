@@ -9,10 +9,10 @@ import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.model.ModelBackpack;
 import org.lwjgl.opengl.GL11;
 
-/** Renders the placed backpack block as a tinted backpack model. */
+/** Renders the placed backpack block as the 1.16 backpack model (cloth/border tinted). */
 public class BackpackTESR extends TileEntitySpecialRenderer {
-	private static final ResourceLocation CLOTH_TEXTURE =
-			new ResourceLocation("sophisticatedbackpacks", "textures/items/backpack_cloth.png");
+	private static final ResourceLocation BACKPACK_TEXTURE =
+			new ResourceLocation("sophisticatedbackpacks", "textures/entity/backpack.png");
 	private final ModelBackpack model = new ModelBackpack();
 
 	@Override
@@ -24,14 +24,19 @@ public class BackpackTESR extends TileEntitySpecialRenderer {
 		if (backpack == null) {
 			return;
 		}
-		int color = new BackpackWrapper(backpack).getClothColor();
-		bindTexture(CLOTH_TEXTURE);
+		BackpackWrapper wrapper = new BackpackWrapper(backpack);
+		int clothColor = wrapper.getClothColor();
+		int borderColor = wrapper.getBorderColor();
+		bindTexture(BACKPACK_TEXTURE);
 		GL11.glPushMatrix();
-		GL11.glTranslated(x + 0.5D, y + 1.5D, z + 0.5D);
-		GL11.glRotatef(180.0F, 0.0F, 0.0F, 1.0F);
-		GL11.glColor3f(((color >> 16) & 255) / 255.0F, ((color >> 8) & 255) / 255.0F, (color & 255) / 255.0F);
-		model.render(null, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F);
+		GL11.glTranslated(x + 0.5D, y, z + 0.5D);
+		GL11.glScalef(0.0625F, 0.0625F, 0.0625F);
+		// the model uses the 1.16 entity convention (pixels, y down, renderer origin at 0,24,0);
+		// rotate 180 about X to stand it upright in the y-up TESR space, then lift so its bottom is at y=0
+		GL11.glTranslatef(0.0F, 24.0F, 0.0F);
+		GL11.glRotatef(180.0F, 1.0F, 0.0F, 0.0F);
+		model.renderModel(clothColor, borderColor, 1.0F);
 		GL11.glPopMatrix();
-		GL11.glColor3f(1.0F, 1.0F, 1.0F);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 	}
 }

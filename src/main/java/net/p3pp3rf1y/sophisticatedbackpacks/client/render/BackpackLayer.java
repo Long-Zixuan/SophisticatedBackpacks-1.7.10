@@ -11,10 +11,10 @@ import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.model.ModelBackpack;
 import org.lwjgl.opengl.GL11;
 
-/** Renders a worn backpack on the player's back (tinted with its cloth color). */
+/** Renders a worn backpack on the player's back (1.16 model, cloth/border tinted). */
 public class BackpackLayer {
 	private static final ResourceLocation BACKPACK_TEXTURE =
-			new ResourceLocation("sophisticatedbackpacks", "textures/items/backpack_cloth.png");
+			new ResourceLocation("sophisticatedbackpacks", "textures/entity/backpack.png");
 	private final ModelBackpack model = new ModelBackpack();
 
 	@SubscribeEvent
@@ -24,15 +24,21 @@ public class BackpackLayer {
 		if (backpack == null || !(backpack.getItem() instanceof BackpackItem)) {
 			return;
 		}
-		int color = new BackpackWrapper(backpack).getClothColor();
+		BackpackWrapper wrapper = new BackpackWrapper(backpack);
+		int clothColor = wrapper.getClothColor();
+		int borderColor = wrapper.getBorderColor();
 		Minecraft.getMinecraft().getTextureManager().bindTexture(BACKPACK_TEXTURE);
 		GL11.glPushMatrix();
-		GL11.glColor3f(((color >> 16) & 255) / 255.0F, ((color >> 8) & 255) / 255.0F, (color & 255) / 255.0F);
-		GL11.glTranslatef(0.0F, 0.0F, 0.125F);
-		float bodyPitch = event.renderer.modelBipedMain.bipedBody.rotateAngleX;
-		GL11.glRotatef(bodyPitch * (180.0F / (float) Math.PI), 1.0F, 0.0F, 0.0F);
-		model.render(player, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0625F);
+		// The 1.7.10 living render context applies the same glScalef(-1,-1,1) and
+		// glTranslatef(0,-1.501,0) that 1.16 does, so the 1.16 layer transform applies directly.
+		if (player.isSneaking()) {
+			GL11.glTranslatef(0.0F, 0.2F, 0.0F);
+			GL11.glRotatef(90.0F / (float) Math.PI, 1.0F, 0.0F, 0.0F);
+		}
+		GL11.glRotatef(180.0F, 0.0F, 1.0F, 0.0F);
+		GL11.glTranslatef(0.0F, -0.75F, -0.3F);
+		model.renderModel(clothColor, borderColor, 0.0625F);
 		GL11.glPopMatrix();
-		GL11.glColor3f(1.0F, 1.0F, 1.0F);
+		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 	}
 }

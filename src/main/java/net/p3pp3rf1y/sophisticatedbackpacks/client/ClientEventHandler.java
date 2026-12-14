@@ -8,9 +8,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.client.MinecraftForgeClient;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackTileEntity;
+import net.p3pp3rf1y.sophisticatedbackpacks.client.render.BackpackItemRenderer;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.render.BackpackLayer;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.render.BackpackTESR;
+import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 import net.p3pp3rf1y.sophisticatedbackpacks.network.InventoryInteractionMessage;
 import net.p3pp3rf1y.sophisticatedbackpacks.network.OpenBackpackMessage;
 import net.p3pp3rf1y.sophisticatedbackpacks.network.PacketHandler;
@@ -45,6 +48,12 @@ public final class ClientEventHandler {
 		FMLCommonHandler.instance().bus().register(new TickHandler());
 		MinecraftForge.EVENT_BUS.register(new BackpackLayer());
 		ClientRegistry.bindTileEntitySpecialRenderer(BackpackTileEntity.class, new BackpackTESR());
+		BackpackItemRenderer backpackItemRenderer = new BackpackItemRenderer();
+		MinecraftForgeClient.registerItemRenderer(ModItems.BACKPACK, backpackItemRenderer);
+		MinecraftForgeClient.registerItemRenderer(ModItems.IRON_BACKPACK, backpackItemRenderer);
+		MinecraftForgeClient.registerItemRenderer(ModItems.GOLD_BACKPACK, backpackItemRenderer);
+		MinecraftForgeClient.registerItemRenderer(ModItems.DIAMOND_BACKPACK, backpackItemRenderer);
+		MinecraftForgeClient.registerItemRenderer(ModItems.NETHERITE_BACKPACK, backpackItemRenderer);
 	}
 
 	public static class TickHandler {

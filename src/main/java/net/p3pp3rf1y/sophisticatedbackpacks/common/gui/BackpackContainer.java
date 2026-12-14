@@ -18,8 +18,11 @@ import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.jukebox.JukeboxUpgradeWrapp
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.tank.TankUpgradeWrapper;
 
 public class BackpackContainer extends Container {
-	public static final int UPGRADE_SLOT_X = 8;
-	public static final int MAIN_SLOT_X = 44;
+	public static final int MAIN_SLOT_X = 8;
+	public static final int MAIN_SLOT_Y = 18;
+	public static final int SLOT_BACKGROUND_X = 7;
+	public static final int SLOT_BACKGROUND_Y = 17;
+	public static final int UPGRADE_SLOT_X = -15;
 	public static final int TAB_PANEL_GAP = 26;
 	public static final int TAB_PANEL_WIDTH = 76;
 
@@ -68,33 +71,34 @@ public class BackpackContainer extends Container {
 		this.filterSlotsStart = cookingSlotsStart + 3;
 		this.jukeboxSlotsStart = filterSlotsStart + FilterInventory.MAX_FILTER_SLOTS;
 
-		// upgrade slots (left column)
+		// upgrade slots (vertical column on the left side of the panel)
 		for (int i = 0; i < upgradeSlotCount; i++) {
-			addSlotToContainer(new UpgradeSlot(wrapper.getUpgradeInventory(), i, UPGRADE_SLOT_X, 18 + i * 18));
+			addSlotToContainer(new UpgradeSlot(wrapper.getUpgradeInventory(), i, UPGRADE_SLOT_X, getUpgradeSlotY(i)));
 		}
 
 		// backpack inventory slots
 		int columns = getColumns();
-		int rows = (int) Math.ceil((double) backpackSlotCount / columns);
+		int rows = getNumberOfRows();
 		for (int r = 0; r < rows; r++) {
 			for (int c = 0; c < columns; c++) {
 				int index = r * columns + c;
 				if (index >= backpackSlotCount) {
 					break;
 				}
-				addSlotToContainer(new BackpackInventorySlot(wrapper, index, MAIN_SLOT_X + c * 18, 18 + r * 18));
+				addSlotToContainer(new BackpackInventorySlot(wrapper, index, MAIN_SLOT_X + c * 18, MAIN_SLOT_Y + r * 18));
 			}
 		}
 
 		// player inventory
-		int playerY = 18 + rows * 18 + 14;
+		int playerY = getPlayerInventoryY();
+		int playerX = getPlayerInventoryX();
 		for (int r = 0; r < 3; r++) {
 			for (int c = 0; c < 9; c++) {
-				addSlotToContainer(new Slot(playerInventory, c + r * 9 + 9, MAIN_SLOT_X + c * 18, playerY + r * 18));
+				addSlotToContainer(new Slot(playerInventory, c + r * 9 + 9, playerX + c * 18, playerY + r * 18));
 			}
 		}
 		for (int c = 0; c < 9; c++) {
-			addSlotToContainer(new Slot(playerInventory, c, MAIN_SLOT_X + c * 18, playerY + 58));
+			addSlotToContainer(new Slot(playerInventory, c, playerX + c * 18, playerY + 58));
 		}
 
 		// cooking tab slots
@@ -122,6 +126,29 @@ public class BackpackContainer extends Container {
 		return backpackSlotCount > 81 ? 12 : 9;
 	}
 
+	public int getNumberOfRows() {
+		return (int) Math.ceil((double) backpackSlotCount / getColumns());
+	}
+
+	/** Panel width matching the 1.16 background texture (slotsOnLine * 18 + 14). */
+	public int getPanelWidth() {
+		return getColumns() * 18 + 14;
+	}
+
+	/** Player inventory x offset: 9-wide panels use 8, 12-wide panels shift right by 27. */
+	public int getPlayerInventoryX() {
+		return MAIN_SLOT_X + (getColumns() == 12 ? 27 : 0);
+	}
+
+	public int getPlayerInventoryY() {
+		return getNumberOfRows() * 18 + 32;
+	}
+
+	/** Upgrade slots stack upward from the bottom of the backpack slot area (1.16 behaviour). */
+	public int getUpgradeSlotY(int slotIndex) {
+		return getNumberOfRows() * 18 + 18 - 22 * upgradeSlotCount + slotIndex * 22;
+	}
+
 	public int getUpgradeSlotCount() {
 		return upgradeSlotCount;
 	}
@@ -131,7 +158,7 @@ public class BackpackContainer extends Container {
 	}
 
 	public int getTabPanelX() {
-		return MAIN_SLOT_X + getColumns() * 18 + TAB_PANEL_GAP;
+		return getPanelWidth() + TAB_PANEL_GAP;
 	}
 
 	public CookingLogic getOpenCookingLogic() {
@@ -278,11 +305,30 @@ public class BackpackContainer extends Container {
 
 	@Override
 	public ItemStack slotClick(int slotId, int clickedButton, int mode, EntityPlayer player) {
-		if (slotId >= 0 && slotId < upgradeSlotCount && mode == 0) {
+		// right-clicking an upgrade slot with an empty cursor toggles its settings panel
+		if (slotId >= 0 && slotId < upgradeSlotCount && mode == 0 && clickedButton == 1
+				&& player.inventory.getItemStack() == null) {
 			toggleOpenTab(slotId);
 			return null;
 		}
-		return super.slotClick(slotId, clickedButton, mode, player);
+		ItemStack result = super.slotClick(slotId, clickedButton, mode, player);
+		if (slotId >= 0 && slotId < upgradeSlotCount) {
+			ItemStack upgradeStack = wrapper.getUpgradeInventory().getStackInSlot(slotId);
+			boolean hasSettings = upgradeStack != null && upgradeStack.getItem() instanceof UpgradeItemBase
+					&& hasSettings(((UpgradeItemBase) upgradeStack.getItem()).getUpgradeType());
+			if (hasSettings) {
+				wrapper.setOpenTabId(slotId);
+			} else if (wrapper.getOpenTabId() == slotId) {
+				wrapper.setOpenTabId(-1);
+			}
+			refreshOpenTab();
+		}
+		return result;
+	}
+
+	private static boolean hasSettings(UpgradeType type) {
+		return getRecipeType(type) != null || FilterLogic.getFilterSlotCount(type) > 0 || type == UpgradeType.JUKEBOX
+				|| type == UpgradeType.TANK || type == UpgradeType.BATTERY;
 	}
 
 	@Override
