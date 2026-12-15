@@ -29,10 +29,6 @@ public class BackpackWrapper implements IInventory {
 	public static final String SORT_BY_TAG = "sortBy";
 	public static final String LOOT_TABLE_NAME_TAG = "lootTableName";
 	public static final String LOOT_PERCENTAGE_TAG = "lootPercentage";
-	/** Upgrade-settings keys that the onUpdate / block tick writes to the live stack and that save() must preserve. */
-	private static final String[] TRANSIENT_TICK_KEYS = {
-			"playingDisc", "playingX", "playingY", "playingZ", "output", "cookTime", "burnTime"
-	};
 
 	public static final int DEFAULT_CLOTH_COLOR = 13394234;
 	public static final int DEFAULT_BORDER_COLOR = 6434330;
@@ -98,12 +94,23 @@ public class BackpackWrapper implements IInventory {
 			}
 			data.setTag(INVENTORY_TAG, list);
 		}
-		refreshTransient();
 		ItemStack target = resolveLiveStack();
 		if (target == null) {
 			return;
 		}
-		target.setTagCompound((NBTTagCompound) data.copy());
+		NBTTagCompound tag = target.hasTagCompound() ? target.getTagCompound() : new NBTTagCompound();
+		if (!target.hasTagCompound()) {
+			target.setTagCompound(tag);
+		}
+		// Write the detached persistent tags (inventory, upgradeInventory, colors, contents UUID...) to the
+		// live stack, but leave the live stack's upgradeSettings untouched: the cooking/jukebox tick writes
+		// those to the live stack directly and save() must not overwrite them with the stale snapshot.
+		for (Object keyObj : data.func_150296_c()) {
+			String key = (String) keyObj;
+			if (!key.equals(UPGRADE_SETTINGS_TAG)) {
+				tag.setTag(key, data.getTag(key).copy());
+			}
+		}
 		if (contextWorld != null && contextY >= 0 && !contextWorld.isRemote) {
 			net.minecraft.tileentity.TileEntity te = contextWorld.getTileEntity(contextX, contextY, contextZ);
 			if (te != null) {
@@ -112,44 +119,6 @@ public class BackpackWrapper implements IInventory {
 		}
 	}
 
-	/**
-	 * Copies the transient tick state (jukebox "now playing", cooking output/progress) that the onUpdate /
-	 * block tick wrote to the live stack into the detached {@link #data} copy, so the GUI and the next save()
-	 * see it.
-	 */
-	public void refreshTransient() {
-		if (!detached || data == null) {
-			return;
-		}
-		ItemStack target = resolveLiveStack();
-		if (target == null || !target.hasTagCompound()) {
-			return;
-		}
-		if (!data.hasKey(UPGRADE_SETTINGS_TAG) || !target.getTagCompound().hasKey(UPGRADE_SETTINGS_TAG)) {
-			return;
-		}
-		NBTTagCompound dataSettings = data.getCompoundTag(UPGRADE_SETTINGS_TAG);
-		NBTTagCompound liveSettings = target.getTagCompound().getCompoundTag(UPGRADE_SETTINGS_TAG);
-		for (int slot = 0; slot < getNumberOfUpgradeSlots(); slot++) {
-			String key = Integer.toString(slot);
-			if (!liveSettings.hasKey(key)) {
-				continue;
-			}
-			NBTTagCompound liveSlot = liveSettings.getCompoundTag(key);
-			NBTTagCompound dataSlot = dataSettings.hasKey(key) ? dataSettings.getCompoundTag(key) : new NBTTagCompound();
-			boolean changed = false;
-			for (String tk : TRANSIENT_TICK_KEYS) {
-				if (liveSlot.hasKey(tk)) {
-					dataSlot.setTag(tk, liveSlot.getTag(tk).copy());
-					changed = true;
-				}
-			}
-			if (changed) {
-				dataSettings.setTag(key, dataSlot);
-			}
-		}
-		data.setTag(UPGRADE_SETTINGS_TAG, dataSettings);
-	}
 
 	private ItemStack resolveLiveStack() {
 		if (contextWorld != null && contextPlayer != null) {
@@ -174,6 +143,15 @@ public class BackpackWrapper implements IInventory {
 		if (detached) {
 			return data;
 		}
+		ItemStack live = resolveLiveStack();
+		if (!live.hasTagCompound()) {
+			live.setTagCompound(new NBTTagCompound());
+		}
+		return live.getTagCompound();
+	}
+
+	/** Tag for non-item settings (upgrade settings, colors, open tab...). Always the live stack, so the container and the tick share it. */
+	private NBTTagCompound getSettingsTag() {
 		ItemStack live = resolveLiveStack();
 		if (!live.hasTagCompound()) {
 			live.setTagCompound(new NBTTagCompound());
@@ -359,9 +337,9 @@ public class BackpackWrapper implements IInventory {
 		return multiplier;
 	}
 
-	/** Upgrade-wrapper settings compound (per upgrade slot). */
+	/** Upgrade-wrapper settings compound (per upgrade slot). Lives on the live stack so the container and the tick share it. */
 	public NBTTagCompound getUpgradeSettingsForSlot(int slot) {
-		NBTTagCompound tag = getOrCreateTag();
+		NBTTagCompound tag = getSettingsTag();
 		NBTTagCompound settings = tag.hasKey(UPGRADE_SETTINGS_TAG) ? tag.getCompoundTag(UPGRADE_SETTINGS_TAG) : new NBTTagCompound();
 		String key = Integer.toString(slot);
 		if (!settings.hasKey(key)) {

@@ -543,7 +543,6 @@ public class BackpackContainer extends Container {
 
 	@Override
 	public void detectAndSendChanges() {
-		wrapper.refreshTransient();
 		super.detectAndSendChanges();
 		int logicCookTime = 0;
 		int logicCookTimeTotal = 1;
