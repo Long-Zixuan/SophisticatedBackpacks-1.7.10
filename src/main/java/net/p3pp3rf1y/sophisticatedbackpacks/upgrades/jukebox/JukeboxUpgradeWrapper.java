@@ -11,19 +11,12 @@ import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeType;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeWrapperBase;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-
 /**
- * Jukebox upgrade: plays a music disc placed in its slot through the vanilla record playback path
- * (aux SFX 1005). The transient "what is currently playing" state is kept in a server-side map keyed
- * by player + upgrade slot, NOT in the backpack NBT, so the container's detached working copy can never
- * clobber it.
+ * Jukebox upgrade: plays a music disc placed in its slot through the vanilla record playback path (aux SFX
+ * 1005). The "which disc is currently playing" state lives in the backpack's own NBT, so it travels with the
+ * backpack whether carried or placed, and is never tied to a player.
  */
 public class JukeboxUpgradeWrapper extends UpgradeWrapperBase implements ITickableUpgrade {
-	private static final Map<String, String> PLAYING_DISC = new ConcurrentHashMap<String, String>();
-	private static final Map<String, int[]> PLAYING_POS = new ConcurrentHashMap<String, int[]>();
-
 	public JukeboxUpgradeWrapper(BackpackWrapper backpackWrapper, int upgradeSlot, UpgradeType type) {
 		super(backpackWrapper, upgradeSlot, type);
 	}
@@ -39,6 +32,7 @@ public class JukeboxUpgradeWrapper extends UpgradeWrapperBase implements ITickab
 	public void setDisc(ItemStack disc) {
 		NBTTagCompound nbt = getNbt();
 		if (disc == null) {
+			// keep playingDisc so the tick detects the removal and stops the music
 			nbt.removeTag("disc");
 		} else {
 			NBTTagCompound tag = new NBTTagCompound();
@@ -47,39 +41,35 @@ public class JukeboxUpgradeWrapper extends UpgradeWrapperBase implements ITickab
 		}
 	}
 
-	private String mapKey(EntityPlayer player) {
-		return player.getGameProfile().getId().toString() + ":" + getUpgradeSlot();
-	}
-
 	@Override
-	public void tick(EntityPlayer player, World world) {
+	public void tick(EntityPlayer player, World world, double x, double y, double z) {
 		if (world.isRemote) {
 			return;
 		}
-		String key = mapKey(player);
+		NBTTagCompound nbt = getNbt();
 		ItemStack disc = getDisc();
 		String discKey = disc == null ? "" : Item.getIdFromItem(disc.getItem()) + ":" + disc.getItemDamage();
-		String current = PLAYING_DISC.containsKey(key) ? PLAYING_DISC.get(key) : "";
+		String playingKey = nbt.getString("playingDisc");
 
-		if (discKey.equals(current)) {
+		if (discKey.equals(playingKey)) {
 			return; // already playing this disc
 		}
 
-		int[] oldPos = PLAYING_POS.get(key);
-		if (!current.isEmpty() && oldPos != null) {
-			world.playAuxSFXAtEntity(null, 1005, oldPos[0], oldPos[1], oldPos[2], 0);
+		if (!playingKey.isEmpty()) {
+			world.playAuxSFXAtEntity(null, 1005, nbt.getInteger("playingX"), nbt.getInteger("playingY"),
+					nbt.getInteger("playingZ"), 0);
 		}
 
 		if (!discKey.isEmpty() && disc.getItem() instanceof ItemRecord) {
-			int x = (int) player.posX;
-			int y = (int) player.posY;
-			int z = (int) player.posZ;
-			world.playAuxSFXAtEntity(null, 1005, x, y, z, Item.getIdFromItem(disc.getItem()));
-			PLAYING_POS.put(key, new int[]{x, y, z});
-		} else {
-			PLAYING_POS.remove(key);
+			int ix = (int) x;
+			int iy = (int) y;
+			int iz = (int) z;
+			world.playAuxSFXAtEntity(null, 1005, ix, iy, iz, Item.getIdFromItem(disc.getItem()));
+			nbt.setInteger("playingX", ix);
+			nbt.setInteger("playingY", iy);
+			nbt.setInteger("playingZ", iz);
 		}
 
-		PLAYING_DISC.put(key, discKey);
+		nbt.setString("playingDisc", discKey);
 	}
 }

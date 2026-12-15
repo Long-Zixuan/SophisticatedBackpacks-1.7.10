@@ -23,7 +23,10 @@ public class XpPumpUpgradeWrapper extends UpgradeWrapperBase implements ITickabl
 	}
 
 	@Override
-	public void tick(EntityPlayer player, World world) {
+	public void tick(EntityPlayer player, World world, double x, double y, double z) {
+		if (player == null) {
+			return;
+		}
 		if (cooldown > 0) {
 			cooldown--;
 			return;

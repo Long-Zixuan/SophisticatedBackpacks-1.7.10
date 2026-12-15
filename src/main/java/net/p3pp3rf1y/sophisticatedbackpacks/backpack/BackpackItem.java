@@ -181,7 +181,7 @@ public class BackpackItem extends ItemBase {
 			BackpackWrapper wrapper = new BackpackWrapper(stack);
 			for (UpgradeWrapperBase upgrade : wrapper.getUpgradeHandler().getWrappers()) {
 				if (upgrade instanceof ITickableUpgrade && upgrade.isEnabled()) {
-					((ITickableUpgrade) upgrade).tick(player, world);
+					((ITickableUpgrade) upgrade).tick(player, world, player.posX, player.posY, player.posZ);
 				}
 			}
 		}

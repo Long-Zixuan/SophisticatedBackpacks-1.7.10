@@ -29,6 +29,10 @@ public class BackpackWrapper implements IInventory {
 	public static final String SORT_BY_TAG = "sortBy";
 	public static final String LOOT_TABLE_NAME_TAG = "lootTableName";
 	public static final String LOOT_PERCENTAGE_TAG = "lootPercentage";
+	/** Upgrade-settings keys that the onUpdate / block tick writes to the live stack and that save() must preserve. */
+	private static final String[] TRANSIENT_TICK_KEYS = {
+			"playingDisc", "playingX", "playingY", "playingZ", "output", "cookTime", "burnTime"
+	};
 
 	public static final int DEFAULT_CLOTH_COLOR = 13394234;
 	public static final int DEFAULT_BORDER_COLOR = 6434330;
@@ -59,16 +63,22 @@ public class BackpackWrapper implements IInventory {
 	}
 
 	/**
-	 * Detaches this wrapper from the live ItemStack: it takes a private copy of the whole tag compound
-	 * and keeps operating on it, so 1.7.10 replacing the backing ItemStack (client/server sync, TE sync,
-	 * pause/save, GUI reopen...) can no longer wipe items or upgrades mid-session. {@link #save()} writes
-	 * the copy back to whatever live stack is current.
+	 * Detaches this wrapper from the live ItemStack: it keeps a private copy of the whole tag compound so
+	 * that 1.7.10 replacing the backing ItemStack (client/server sync, TE sync) cannot wipe upgrade items
+	 * mid-session. {@link #save()} writes the copy back, preserving the tick state that the onUpdate / block
+	 * tick wrote to the live stack.
 	 */
 	public void detach() {
 		if (!detached) {
 			detached = true;
 			ItemStack live = resolveLiveStack();
 			data = live.hasTagCompound() ? (NBTTagCompound) live.getTagCompound().copy() : new NBTTagCompound();
+			if (!data.hasKey(CONTENTS_UUID_TAG)) {
+				data.setString(CONTENTS_UUID_TAG, UUID.randomUUID().toString());
+			}
+			if (live.hasTagCompound()) {
+				live.getTagCompound().setString(CONTENTS_UUID_TAG, data.getString(CONTENTS_UUID_TAG));
+			}
 		}
 	}
 
@@ -88,6 +98,7 @@ public class BackpackWrapper implements IInventory {
 			}
 			data.setTag(INVENTORY_TAG, list);
 		}
+		refreshTransient();
 		ItemStack target = resolveLiveStack();
 		if (target == null) {
 			return;
@@ -99,6 +110,45 @@ public class BackpackWrapper implements IInventory {
 				te.markDirty();
 			}
 		}
+	}
+
+	/**
+	 * Copies the transient tick state (jukebox "now playing", cooking output/progress) that the onUpdate /
+	 * block tick wrote to the live stack into the detached {@link #data} copy, so the GUI and the next save()
+	 * see it.
+	 */
+	public void refreshTransient() {
+		if (!detached || data == null) {
+			return;
+		}
+		ItemStack target = resolveLiveStack();
+		if (target == null || !target.hasTagCompound()) {
+			return;
+		}
+		if (!data.hasKey(UPGRADE_SETTINGS_TAG) || !target.getTagCompound().hasKey(UPGRADE_SETTINGS_TAG)) {
+			return;
+		}
+		NBTTagCompound dataSettings = data.getCompoundTag(UPGRADE_SETTINGS_TAG);
+		NBTTagCompound liveSettings = target.getTagCompound().getCompoundTag(UPGRADE_SETTINGS_TAG);
+		for (int slot = 0; slot < getNumberOfUpgradeSlots(); slot++) {
+			String key = Integer.toString(slot);
+			if (!liveSettings.hasKey(key)) {
+				continue;
+			}
+			NBTTagCompound liveSlot = liveSettings.getCompoundTag(key);
+			NBTTagCompound dataSlot = dataSettings.hasKey(key) ? dataSettings.getCompoundTag(key) : new NBTTagCompound();
+			boolean changed = false;
+			for (String tk : TRANSIENT_TICK_KEYS) {
+				if (liveSlot.hasKey(tk)) {
+					dataSlot.setTag(tk, liveSlot.getTag(tk).copy());
+					changed = true;
+				}
+			}
+			if (changed) {
+				dataSettings.setTag(key, dataSlot);
+			}
+		}
+		data.setTag(UPGRADE_SETTINGS_TAG, dataSettings);
 	}
 
 	private ItemStack resolveLiveStack() {
@@ -379,12 +429,26 @@ public class BackpackWrapper implements IInventory {
 		private NBTTagList getUpgradeList() {
 			NBTTagCompound tag = getOrCreateTag();
 			NBTTagList list = tag.getTagList(UPGRADE_INVENTORY_TAG, 10);
-			if (list.tagCount() != getSizeInventory()) {
-				list = new NBTTagList();
-				for (int i = 0; i < getSizeInventory(); i++) {
-					list.appendTag(new NBTTagCompound());
+			int size = getSizeInventory();
+			if (list.tagCount() < size) {
+				// grow (e.g. upgrading to a bigger backpack): keep existing upgrades, pad the rest
+				NBTTagList padded = new NBTTagList();
+				for (int i = 0; i < list.tagCount(); i++) {
+					padded.appendTag(list.getCompoundTagAt(i).copy());
 				}
-				tag.setTag(UPGRADE_INVENTORY_TAG, list);
+				while (padded.tagCount() < size) {
+					padded.appendTag(new NBTTagCompound());
+				}
+				tag.setTag(UPGRADE_INVENTORY_TAG, padded);
+				return padded;
+			}
+			if (list.tagCount() > size) {
+				NBTTagList trimmed = new NBTTagList();
+				for (int i = 0; i < size; i++) {
+					trimmed.appendTag(list.getCompoundTagAt(i).copy());
+				}
+				tag.setTag(UPGRADE_INVENTORY_TAG, trimmed);
+				return trimmed;
 			}
 			return list;
 		}

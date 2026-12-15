@@ -24,7 +24,7 @@ public class CompactingUpgradeWrapper extends FilteredUpgradeWrapperBase impleme
 	}
 
 	@Override
-	public void tick(EntityPlayer player, World world) {
+	public void tick(EntityPlayer player, World world, double x, double y, double z) {
 		if (cooldown > 0) {
 			cooldown--;
 			return;

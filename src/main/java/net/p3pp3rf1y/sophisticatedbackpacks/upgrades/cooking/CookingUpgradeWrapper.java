@@ -21,7 +21,7 @@ public class CookingUpgradeWrapper extends UpgradeWrapperBase implements ITickab
 	}
 
 	@Override
-	public void tick(EntityPlayer player, World world) {
+	public void tick(EntityPlayer player, World world, double x, double y, double z) {
 		cookingLogic.tick();
 	}
 }

@@ -6,6 +6,8 @@ import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
+import net.p3pp3rf1y.sophisticatedbackpacks.api.ITickableUpgrade;
+import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeWrapperBase;
 
 public class BackpackTileEntity extends TileEntity {
 	private ItemStack backpack;
@@ -17,6 +19,20 @@ public class BackpackTileEntity extends TileEntity {
 
 	public ItemStack getBackpack() {
 		return backpack;
+	}
+
+	@Override
+	public void updateEntity() {
+		if (worldObj == null || worldObj.isRemote || backpack == null) {
+			return;
+		}
+		BackpackWrapper wrapper = new BackpackWrapper(backpack);
+		wrapper.setContext(null, worldObj, xCoord, yCoord, zCoord);
+		for (UpgradeWrapperBase upgrade : wrapper.getUpgradeHandler().getWrappers()) {
+			if (upgrade instanceof ITickableUpgrade && upgrade.isEnabled()) {
+				((ITickableUpgrade) upgrade).tick(null, worldObj, xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D);
+			}
+		}
 	}
 
 	@Override

@@ -18,7 +18,10 @@ public class MagnetUpgradeWrapper extends FilteredUpgradeWrapperBase implements 
 	}
 
 	@Override
-	public void tick(EntityPlayer player, World world) {
+	public void tick(EntityPlayer player, World world, double x, double y, double z) {
+		if (player == null) {
+			return;
+		}
 		int range = getType() == UpgradeType.ADVANCED_MAGNET
 				? Config.COMMON.advancedMagnetUpgrade.magnetRange
 				: Config.COMMON.magnetUpgrade.magnetRange;
