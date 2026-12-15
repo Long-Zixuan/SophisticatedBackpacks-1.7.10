@@ -42,6 +42,7 @@ public class BackpackWrapper implements IInventory {
 	private int contextZ;
 	private NBTTagCompound data;
 	private boolean detached;
+	private ItemStack[] cachedSlots;
 
 	public BackpackWrapper(ItemStack backpack) {
 		this.backpack = backpack;
@@ -75,6 +76,17 @@ public class BackpackWrapper implements IInventory {
 	public void save() {
 		if (!detached || data == null) {
 			return;
+		}
+		if (cachedSlots != null) {
+			NBTTagList list = new NBTTagList();
+			for (int i = 0; i < getSizeInventory(); i++) {
+				NBTTagCompound itemTag = new NBTTagCompound();
+				if (cachedSlots[i] != null) {
+					cachedSlots[i].writeToNBT(itemTag);
+				}
+				list.appendTag(itemTag);
+			}
+			data.setTag(INVENTORY_TAG, list);
 		}
 		ItemStack target = resolveLiveStack();
 		if (target == null) {
@@ -179,12 +191,26 @@ public class BackpackWrapper implements IInventory {
 	private NBTTagList getInventoryList() {
 		NBTTagCompound tag = getOrCreateTag();
 		NBTTagList list = tag.getTagList(INVENTORY_TAG, 10);
-		if (list.tagCount() != getSizeInventory()) {
-			list = new NBTTagList();
-			for (int i = 0; i < getSizeInventory(); i++) {
-				list.appendTag(new NBTTagCompound());
+		int size = getSizeInventory();
+		if (list.tagCount() < size) {
+			// grow (e.g. upgrading to a bigger backpack): keep existing items, pad the rest
+			NBTTagList padded = new NBTTagList();
+			for (int i = 0; i < list.tagCount(); i++) {
+				padded.appendTag(list.getCompoundTagAt(i).copy());
 			}
-			tag.setTag(INVENTORY_TAG, list);
+			while (padded.tagCount() < size) {
+				padded.appendTag(new NBTTagCompound());
+			}
+			tag.setTag(INVENTORY_TAG, padded);
+			return padded;
+		}
+		if (list.tagCount() > size) {
+			NBTTagList trimmed = new NBTTagList();
+			for (int i = 0; i < size; i++) {
+				trimmed.appendTag(list.getCompoundTagAt(i).copy());
+			}
+			tag.setTag(INVENTORY_TAG, trimmed);
+			return trimmed;
 		}
 		return list;
 	}
@@ -203,12 +229,20 @@ public class BackpackWrapper implements IInventory {
 		if (slot < 0 || slot >= getSizeInventory()) {
 			return null;
 		}
-		NBTTagList list = getInventoryList();
-		NBTTagCompound itemTag = list.getCompoundTagAt(slot);
-		if (itemTag.hasNoTags()) {
-			return null;
+		if (cachedSlots == null) {
+			loadCachedSlots();
 		}
-		return ItemStack.loadItemStackFromNBT(itemTag);
+		return cachedSlots[slot];
+	}
+
+	private void loadCachedSlots() {
+		int size = getSizeInventory();
+		cachedSlots = new ItemStack[size];
+		NBTTagList list = getInventoryList();
+		for (int i = 0; i < size; i++) {
+			NBTTagCompound itemTag = list.getCompoundTagAt(i);
+			cachedSlots[i] = itemTag.hasNoTags() ? null : ItemStack.loadItemStackFromNBT(itemTag);
+		}
 	}
 
 	@Override
@@ -218,14 +252,12 @@ public class BackpackWrapper implements IInventory {
 			return null;
 		}
 		if (stack.stackSize <= amount) {
-			setInventorySlotContents(slot, null);
+			cachedSlots[slot] = null;
 			return stack;
 		}
 		ItemStack result = stack.splitStack(amount);
 		if (stack.stackSize == 0) {
-			setInventorySlotContents(slot, null);
-		} else {
-			setInventorySlotContents(slot, stack);
+			cachedSlots[slot] = null;
 		}
 		markDirty();
 		return result;
@@ -234,18 +266,19 @@ public class BackpackWrapper implements IInventory {
 	@Override
 	public ItemStack getStackInSlotOnClosing(int slot) {
 		ItemStack stack = getStackInSlot(slot);
-		setInventorySlotContents(slot, null);
+		cachedSlots[slot] = null;
 		return stack;
 	}
 
 	@Override
 	public void setInventorySlotContents(int slot, ItemStack stack) {
-		NBTTagList list = getInventoryList();
-		NBTTagCompound itemTag = new NBTTagCompound();
-		if (stack != null) {
-			stack.writeToNBT(itemTag);
+		if (slot < 0 || slot >= getSizeInventory()) {
+			return;
 		}
-		list.func_150304_a(slot, itemTag);
+		if (cachedSlots == null) {
+			loadCachedSlots();
+		}
+		cachedSlots[slot] = stack == null ? null : stack.copy();
 		markDirty();
 	}
 
