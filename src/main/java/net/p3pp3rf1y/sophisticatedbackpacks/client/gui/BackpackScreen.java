@@ -119,6 +119,9 @@ public class BackpackScreen extends GuiContainer {
 
 		// 1.16 style settings tabs: vertical column on the right side of the panel
 		drawUpgradeTabs();
+		// item icons leave lighting/depth enabled; reset so the slot backgrounds below draw correctly
+		GL11.glDisable(GL11.GL_LIGHTING);
+		GL11.glDisable(GL11.GL_DEPTH_TEST);
 
 		// slot backgrounds of the open tab content
 		mc.getTextureManager().bindTexture(SLOTS_BACKGROUND);
@@ -136,27 +139,38 @@ public class BackpackScreen extends GuiContainer {
 	private void drawUpgradeTabs() {
 		int tabX = guiLeft + backpackContainer.getTabPanelX();
 		int openTab = backpackContainer.getWrapper().getOpenTabId();
-		for (int i = 0; i < backpackContainer.getUpgradeSlotCount(); i++) {
-			if (!backpackContainer.hasSettingsUpgrade(i)) {
-				continue;
+		int tabCount = backpackContainer.getUpgradeSlotCount();
+		// Closed tabs first so the expanded panel of the open tab is drawn on top of them instead of
+		// the other way round (buttons must not show up above the upgrade content).
+		for (int i = 0; i < tabCount; i++) {
+			if (i != openTab && backpackContainer.hasSettingsUpgrade(i)) {
+				drawSingleTab(i, tabX, false);
 			}
-			int tabIndex = backpackContainer.getTabIndexForSlot(i);
-			int tabY = guiTop + backpackContainer.getTabY(tabIndex);
-			boolean open = openTab == i;
-			int w = open ? Math.max(BackpackContainer.TAB_WIDTH, backpackContainer.getOpenTabWidth())
-					: BackpackContainer.TAB_WIDTH;
-			int h = open ? Math.max(BackpackContainer.TAB_HEIGHT, backpackContainer.getOpenTabHeight())
-					: BackpackContainer.TAB_HEIGHT;
-			drawTabRect(tabX, tabY, w, h, open);
-			ItemStack upgrade = backpackContainer.getWrapper().getUpgradeInventory().getStackInSlot(i);
-			if (upgrade != null) {
-				RenderItem.getInstance().renderItemAndEffectIntoGUI(fontRendererObj, mc.getTextureManager(), upgrade,
-						tabX + 2, tabY + 4);
-			}
+		}
+		if (openTab >= 0 && openTab < tabCount && backpackContainer.hasSettingsUpgrade(openTab)) {
+			drawSingleTab(openTab, tabX, true);
+		}
+	}
+
+	private void drawSingleTab(int slot, int tabX, boolean open) {
+		int tabY = guiTop + backpackContainer.getTabY(backpackContainer.getTabIndexForSlot(slot));
+		int w = open ? Math.max(BackpackContainer.TAB_WIDTH, backpackContainer.getOpenTabWidth())
+				: BackpackContainer.TAB_WIDTH;
+		int h = open ? Math.max(BackpackContainer.TAB_HEIGHT, backpackContainer.getOpenTabHeight())
+				: BackpackContainer.TAB_HEIGHT;
+		drawTabRect(tabX, tabY, w, h, open);
+		ItemStack upgrade = backpackContainer.getWrapper().getUpgradeInventory().getStackInSlot(slot);
+		if (upgrade != null) {
+			RenderItem.getInstance().renderItemAndEffectIntoGUI(fontRendererObj, mc.getTextureManager(), upgrade,
+					tabX + 2, tabY + 4);
 		}
 	}
 
 	private void drawTabRect(int x, int y, int w, int h, boolean open) {
+		// The item icons are rendered with depth test / lighting enabled at a higher z-level; disable them
+		// here so the panel fill actually covers previously drawn tab icons instead of being depth-culled.
+		GL11.glDisable(GL11.GL_DEPTH_TEST);
+		GL11.glDisable(GL11.GL_LIGHTING);
 		drawRect(x, y, x + w, y + h, open ? 0xFFD4D4D4 : 0xFFC6C6C6);
 		drawRect(x, y, x + w, y + 1, 0xFF555555);
 		drawRect(x, y + h - 1, x + w, y + h, 0xFF555555);
