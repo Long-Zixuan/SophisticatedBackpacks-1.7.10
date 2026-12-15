@@ -40,14 +40,15 @@ public class BackpackWrapper implements IInventory {
 	private int contextX;
 	private int contextY;
 	private int contextZ;
-	private NBTTagList cachedInventory;
+	private NBTTagCompound data;
+	private boolean detached;
 
 	public BackpackWrapper(ItemStack backpack) {
 		this.backpack = backpack;
 		this.backpackItem = (BackpackItem) backpack.getItem();
 	}
 
-	/** Remembers where this backpack lives so {@link #save()} can write the inventory back to the live stack. */
+	/** Remembers where this backpack lives so {@link #save()} can write the working copy back to the live stack. */
 	public void setContext(net.minecraft.entity.player.EntityPlayer player, net.minecraft.world.World world, int x, int y, int z) {
 		this.contextPlayer = player;
 		this.contextWorld = world;
@@ -57,23 +58,29 @@ public class BackpackWrapper implements IInventory {
 	}
 
 	/**
-	 * The ItemStack backing a backpack can be replaced by another instance (client/server sync, creative
-	 * packets, pause/save, GUI reopen...). The container keeps its own copy of the inventory NBT list and
-	 * writes it back to whatever live stack is current here, so contents survive those replacements.
+	 * Detaches this wrapper from the live ItemStack: it takes a private copy of the whole tag compound
+	 * and keeps operating on it, so 1.7.10 replacing the backing ItemStack (client/server sync, TE sync,
+	 * pause/save, GUI reopen...) can no longer wipe items or upgrades mid-session. {@link #save()} writes
+	 * the copy back to whatever live stack is current.
 	 */
+	public void detach() {
+		if (!detached) {
+			detached = true;
+			ItemStack live = resolveLiveStack();
+			data = live.hasTagCompound() ? (NBTTagCompound) live.getTagCompound().copy() : new NBTTagCompound();
+		}
+	}
+
+	/** Writes the working copy back to the current live stack (only used by a detached container wrapper). */
 	public void save() {
-		if (cachedInventory == null) {
+		if (!detached || data == null) {
 			return;
 		}
 		ItemStack target = resolveLiveStack();
 		if (target == null) {
 			return;
 		}
-		NBTTagCompound tag = target.hasTagCompound() ? target.getTagCompound() : new NBTTagCompound();
-		if (!target.hasTagCompound()) {
-			target.setTagCompound(tag);
-		}
-		tag.setTag(INVENTORY_TAG, (NBTTagList) cachedInventory.copy());
+		target.setTagCompound((NBTTagCompound) data.copy());
 		if (contextWorld != null && contextY >= 0 && !contextWorld.isRemote) {
 			net.minecraft.tileentity.TileEntity te = contextWorld.getTileEntity(contextX, contextY, contextZ);
 			if (te != null) {
@@ -102,6 +109,9 @@ public class BackpackWrapper implements IInventory {
 	}
 
 	private NBTTagCompound getOrCreateTag() {
+		if (detached) {
+			return data;
+		}
 		ItemStack live = resolveLiveStack();
 		if (!live.hasTagCompound()) {
 			live.setTagCompound(new NBTTagCompound());
@@ -167,18 +177,16 @@ public class BackpackWrapper implements IInventory {
 	// -- main inventory (IInventory) --
 
 	private NBTTagList getInventoryList() {
-		if (cachedInventory == null) {
-			NBTTagCompound tag = getOrCreateTag();
-			NBTTagList live = tag.getTagList(INVENTORY_TAG, 10);
-			cachedInventory = (NBTTagList) live.copy();
-			if (cachedInventory.tagCount() != getSizeInventory()) {
-				cachedInventory = new NBTTagList();
-				for (int i = 0; i < getSizeInventory(); i++) {
-					cachedInventory.appendTag(new NBTTagCompound());
-				}
+		NBTTagCompound tag = getOrCreateTag();
+		NBTTagList list = tag.getTagList(INVENTORY_TAG, 10);
+		if (list.tagCount() != getSizeInventory()) {
+			list = new NBTTagList();
+			for (int i = 0; i < getSizeInventory(); i++) {
+				list.appendTag(new NBTTagCompound());
 			}
+			tag.setTag(INVENTORY_TAG, list);
 		}
-		return cachedInventory;
+		return list;
 	}
 
 	@Override

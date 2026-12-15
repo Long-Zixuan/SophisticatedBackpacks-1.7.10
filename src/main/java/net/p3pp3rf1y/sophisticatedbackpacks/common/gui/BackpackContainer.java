@@ -68,6 +68,7 @@ public class BackpackContainer extends Container {
 
 	public BackpackContainer(InventoryPlayer playerInventory, BackpackWrapper wrapper) {
 		this.wrapper = wrapper;
+		wrapper.detach();
 		this.upgradeSlotCount = wrapper.getNumberOfUpgradeSlots();
 		this.backpackSlotCount = wrapper.getSizeInventory();
 		this.backpackSlotsStart = upgradeSlotCount;
