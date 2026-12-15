@@ -478,9 +478,71 @@ public class BackpackContainer extends Container {
 		return result;
 	}
 
+	/**
+	 * Vanilla mergeItemStack mutates the slot stack in place and relies on markDirty(); our NBT-backed
+	 * wrapper returns a fresh ItemStack from getStackInSlot, so those mutations would be lost. Persist the
+	 * merged stack back through putStack instead.
+	 */
+	@Override
+	protected boolean mergeItemStack(ItemStack stack, int start, int end, boolean reverse) {
+		boolean changed = false;
+		int k = reverse ? end - 1 : start;
+
+		if (stack.isStackable()) {
+			while (stack.stackSize > 0 && (!reverse && k < end || reverse && k >= start)) {
+				Slot slot = (Slot) inventorySlots.get(k);
+				ItemStack slotStack = slot.getStack();
+
+				if (slotStack != null && slotStack.getItem() == stack.getItem()
+						&& (!stack.getHasSubtypes() || stack.getItemDamage() == slotStack.getItemDamage())
+						&& ItemStack.areItemStackTagsEqual(stack, slotStack)) {
+					int total = slotStack.stackSize + stack.stackSize;
+
+					if (total <= stack.getMaxStackSize()) {
+						stack.stackSize = 0;
+						slotStack.stackSize = total;
+						slot.putStack(slotStack);
+						changed = true;
+					} else if (slotStack.stackSize < stack.getMaxStackSize()) {
+						stack.stackSize -= stack.getMaxStackSize() - slotStack.stackSize;
+						slotStack.stackSize = stack.getMaxStackSize();
+						slot.putStack(slotStack);
+						changed = true;
+					}
+				}
+
+				if (reverse) {
+					--k;
+				} else {
+					++k;
+				}
+			}
+		}
+
+		if (stack.stackSize > 0) {
+			k = reverse ? end - 1 : start;
+			while (!reverse && k < end || reverse && k >= start) {
+				Slot slot = (Slot) inventorySlots.get(k);
+				if (slot.getStack() == null && slot.isItemValid(stack)) {
+					slot.putStack(stack.copy());
+					slot.onSlotChanged();
+					stack.stackSize = 0;
+					changed = true;
+					break;
+				}
+				if (reverse) {
+					--k;
+				} else {
+					++k;
+				}
+			}
+		}
+
+		return changed;
+	}
+
 	@Override
 	public void detectAndSendChanges() {
-		wrapper.save();
 		super.detectAndSendChanges();
 		int logicCookTime = 0;
 		int logicCookTimeTotal = 1;
