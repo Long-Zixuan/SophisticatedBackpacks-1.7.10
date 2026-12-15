@@ -84,14 +84,17 @@ public class BackpackWrapper implements IInventory {
 
 	private ItemStack resolveLiveStack() {
 		if (contextWorld != null && contextPlayer != null) {
-			return net.p3pp3rf1y.sophisticatedbackpacks.common.gui.GuiHandler.findItemStack(
+			ItemStack current = net.p3pp3rf1y.sophisticatedbackpacks.common.gui.GuiHandler.findItemStack(
 					contextPlayer, contextWorld, contextX, contextY, contextZ);
+			if (current != null) {
+				return current;
+			}
 		}
 		return backpack;
 	}
 
 	public ItemStack getBackpack() {
-		return backpack;
+		return resolveLiveStack();
 	}
 
 	public BackpackItem getBackpackItem() {
@@ -99,10 +102,11 @@ public class BackpackWrapper implements IInventory {
 	}
 
 	private NBTTagCompound getOrCreateTag() {
-		if (!backpack.hasTagCompound()) {
-			backpack.setTagCompound(new NBTTagCompound());
+		ItemStack live = resolveLiveStack();
+		if (!live.hasTagCompound()) {
+			live.setTagCompound(new NBTTagCompound());
 		}
-		return backpack.getTagCompound();
+		return live.getTagCompound();
 	}
 
 	// -- contents UUID (used for tooltip / clone identity) --
@@ -239,12 +243,12 @@ public class BackpackWrapper implements IInventory {
 
 	@Override
 	public String getInventoryName() {
-		return backpack.getDisplayName();
+		return resolveLiveStack().getDisplayName();
 	}
 
 	@Override
 	public boolean hasCustomInventoryName() {
-		return backpack.hasDisplayName();
+		return resolveLiveStack().hasDisplayName();
 	}
 
 	@Override
@@ -401,7 +405,7 @@ public class BackpackWrapper implements IInventory {
 
 		@Override
 		public String getInventoryName() {
-			return backpack.getDisplayName() + ".upgrades";
+			return resolveLiveStack().getDisplayName() + ".upgrades";
 		}
 
 		@Override
@@ -439,7 +443,7 @@ public class BackpackWrapper implements IInventory {
 
 	/** Deep-copies the backpack item (fresh contents UUID). */
 	public ItemStack cloneBackpack() {
-		ItemStack copy = backpack.copy();
+		ItemStack copy = resolveLiveStack().copy();
 		if (copy.hasTagCompound()) {
 			NBTTagCompound tag = (NBTTagCompound) copy.getTagCompound().copy();
 			tag.removeTag(CONTENTS_UUID_TAG);
