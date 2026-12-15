@@ -40,13 +40,14 @@ public class BackpackWrapper implements IInventory {
 	private int contextX;
 	private int contextY;
 	private int contextZ;
+	private NBTTagList cachedInventory;
 
 	public BackpackWrapper(ItemStack backpack) {
 		this.backpack = backpack;
 		this.backpackItem = (BackpackItem) backpack.getItem();
 	}
 
-	/** Remembers where this backpack lives so the wrapper can re-bind if the backing stack gets replaced. */
+	/** Remembers where this backpack lives so {@link #save()} can write the inventory back to the live stack. */
 	public void setContext(net.minecraft.entity.player.EntityPlayer player, net.minecraft.world.World world, int x, int y, int z) {
 		this.contextPlayer = player;
 		this.contextWorld = world;
@@ -57,26 +58,36 @@ public class BackpackWrapper implements IInventory {
 
 	/**
 	 * The ItemStack backing a backpack can be replaced by another instance (client/server sync, creative
-	 * packets, pause/save, GUI reopen...). All of the wrapper's data lives in that stack's NBT, so if the
-	 * current stack is a different object, copy our NBT into it and stop writing to the stale instance.
+	 * packets, pause/save, GUI reopen...). The container keeps its own copy of the inventory NBT list and
+	 * writes it back to whatever live stack is current here, so contents survive those replacements.
 	 */
-	public void persist() {
-		if (contextWorld == null || contextPlayer == null) {
+	public void save() {
+		if (cachedInventory == null) {
 			return;
 		}
-		ItemStack current = net.p3pp3rf1y.sophisticatedbackpacks.common.gui.GuiHandler.findItemStack(
-				contextPlayer, contextWorld, contextX, contextY, contextZ);
-		if (current != null && current != backpack) {
-			net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks.LOGGER.info(
-					"[SB-DEBUG] rebind from=" + System.identityHashCode(backpack) + " to="
-							+ System.identityHashCode(current) + " currentHasNbt=" + current.hasTagCompound());
-			// If the new stack already carries NBT (synced from the server / saved) treat it as the newer
-			// data and adopt it. Only copy ours over when the replacement lost the tag entirely.
-			if (!current.hasTagCompound() && backpack.hasTagCompound()) {
-				current.setTagCompound((NBTTagCompound) backpack.getTagCompound().copy());
-			}
-			backpack = current;
+		ItemStack target = resolveLiveStack();
+		if (target == null) {
+			return;
 		}
+		NBTTagCompound tag = target.hasTagCompound() ? target.getTagCompound() : new NBTTagCompound();
+		if (!target.hasTagCompound()) {
+			target.setTagCompound(tag);
+		}
+		tag.setTag(INVENTORY_TAG, (NBTTagList) cachedInventory.copy());
+		if (contextWorld != null && contextY >= 0 && !contextWorld.isRemote) {
+			net.minecraft.tileentity.TileEntity te = contextWorld.getTileEntity(contextX, contextY, contextZ);
+			if (te != null) {
+				te.markDirty();
+			}
+		}
+	}
+
+	private ItemStack resolveLiveStack() {
+		if (contextWorld != null && contextPlayer != null) {
+			return net.p3pp3rf1y.sophisticatedbackpacks.common.gui.GuiHandler.findItemStack(
+					contextPlayer, contextWorld, contextX, contextY, contextZ);
+		}
+		return backpack;
 	}
 
 	public ItemStack getBackpack() {
@@ -152,24 +163,18 @@ public class BackpackWrapper implements IInventory {
 	// -- main inventory (IInventory) --
 
 	private NBTTagList getInventoryList() {
-		NBTTagCompound tag = getOrCreateTag();
-		NBTTagList list = tag.getTagList(INVENTORY_TAG, 10);
-		if (list.tagCount() != getSizeInventory()) {
-			// NOTE: never replace an existing list here - that is what wiped the items when the tag
-			// momentarily looked empty. Only create a fresh list when there is none at all.
-			net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks.LOGGER.info(
-					"[SB-DEBUG] getInventoryList mismatch stackId=" + System.identityHashCode(backpack)
-							+ " oldCount=" + list.tagCount() + " size=" + getSizeInventory()
-							+ " hasInvKey=" + tag.hasKey(INVENTORY_TAG));
-			if (list.tagCount() == 0 && !tag.hasKey(INVENTORY_TAG)) {
-				list = new NBTTagList();
+		if (cachedInventory == null) {
+			NBTTagCompound tag = getOrCreateTag();
+			NBTTagList live = tag.getTagList(INVENTORY_TAG, 10);
+			cachedInventory = (NBTTagList) live.copy();
+			if (cachedInventory.tagCount() != getSizeInventory()) {
+				cachedInventory = new NBTTagList();
 				for (int i = 0; i < getSizeInventory(); i++) {
-					list.appendTag(new NBTTagCompound());
+					cachedInventory.appendTag(new NBTTagCompound());
 				}
-				tag.setTag(INVENTORY_TAG, list);
 			}
 		}
-		return list;
+		return cachedInventory;
 	}
 
 	@Override
@@ -230,11 +235,6 @@ public class BackpackWrapper implements IInventory {
 		}
 		list.func_150304_a(slot, itemTag);
 		markDirty();
-		if (stack == null) {
-			net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks.LOGGER.info(
-					"[SB-DEBUG] clearSlot stackId=" + System.identityHashCode(backpack) + " slot=" + slot
-							+ " thread=" + Thread.currentThread().getName());
-		}
 	}
 
 	@Override

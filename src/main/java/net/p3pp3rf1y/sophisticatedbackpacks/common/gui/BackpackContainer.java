@@ -8,7 +8,6 @@ import net.minecraft.inventory.Container;
 import net.minecraft.inventory.ICrafting;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
-import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeItemBase;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeType;
@@ -392,15 +391,14 @@ public class BackpackContainer extends Container {
 
 	@Override
 	public void onContainerClosed(EntityPlayer player) {
-		wrapper.persist();
+		wrapper.save();
 		super.onContainerClosed(player);
 	}
 
 	@Override
 	public ItemStack slotClick(int slotId, int clickedButton, int mode, EntityPlayer player) {
-		Slot clickedSlot = slotId >= 0 && slotId < inventorySlots.size() ? (Slot) inventorySlots.get(slotId) : null;
-		String before = clickedSlot == null ? "-" : describeStack(clickedSlot.getStack());
 		ItemStack result = super.slotClick(slotId, clickedButton, mode, player);
+		wrapper.save();
 		if (slotId >= 0 && slotId < upgradeSlotCount) {
 			ItemStack upgradeStack = wrapper.getUpgradeInventory().getStackInSlot(slotId);
 			boolean stillHasSettings = upgradeStack != null && upgradeStack.getItem() instanceof UpgradeItemBase
@@ -412,24 +410,7 @@ public class BackpackContainer extends Container {
 			}
 			refreshOpenTab();
 		}
-		SophisticatedBackpacks.LOGGER.info("[SB-DEBUG] slotClick side=" + (player.worldObj.isRemote ? "C" : "S")
-				+ " win=" + windowId + " slot=" + slotId + " btn=" + clickedButton + " mode=" + mode
-				+ " before=" + before + " result=" + describeStack(result) + " cursor="
-				+ describeStack(player.inventory.getItemStack()) + " openTab=" + wrapper.getOpenTabId()
-				+ " idx=" + (clickedSlot == null ? -1 : clickedSlot.getSlotIndex())
-				+ " invType=" + (clickedSlot == null ? "-" : clickedSlot.inventory.getClass().getSimpleName())
-				+ " wrapperId=" + System.identityHashCode(wrapper)
-				+ " stackId=" + System.identityHashCode(wrapper.getBackpack())
-				+ " tagHasInv=" + (wrapper.getBackpack().hasTagCompound()
-						&& wrapper.getBackpack().getTagCompound().hasKey("inventory"))
-				+ " invCount=" + (wrapper.getBackpack().hasTagCompound()
-						? wrapper.getBackpack().getTagCompound().getTagList("inventory", 10).tagCount() : -1));
 		return result;
-	}
-
-	private static String describeStack(ItemStack stack) {
-		return stack == null ? "null" : stack.getItem().getUnlocalizedName() + "x" + stack.stackSize
-				+ "(nbt=" + stack.hasTagCompound() + ")";
 	}
 
 	private static boolean hasSettings(UpgradeType type) {
@@ -498,7 +479,7 @@ public class BackpackContainer extends Container {
 
 	@Override
 	public void detectAndSendChanges() {
-		wrapper.persist();
+		wrapper.save();
 		super.detectAndSendChanges();
 		int logicCookTime = 0;
 		int logicCookTimeTotal = 1;

@@ -12,11 +12,10 @@ import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeType;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.UpgradeWrapperBase;
 
 /**
- * Jukebox upgrade: plays a music disc placed in its slot as a record at the player's position.
+ * Jukebox upgrade: plays a music disc placed in its slot through the vanilla record playback path
+ * (aux SFX 1005), which also shows "Now Playing" and stops the previous record when the disc changes.
  */
 public class JukeboxUpgradeWrapper extends UpgradeWrapperBase implements ITickableUpgrade {
-	private int cooldown;
-
 	public JukeboxUpgradeWrapper(BackpackWrapper backpackWrapper, int upgradeSlot, UpgradeType type) {
 		super(backpackWrapper, upgradeSlot, type);
 	}
@@ -33,7 +32,6 @@ public class JukeboxUpgradeWrapper extends UpgradeWrapperBase implements ITickab
 		NBTTagCompound nbt = getNbt();
 		if (disc == null) {
 			nbt.removeTag("disc");
-			nbt.setBoolean("playing", false);
 		} else {
 			NBTTagCompound tag = new NBTTagCompound();
 			disc.writeToNBT(tag);
@@ -43,18 +41,34 @@ public class JukeboxUpgradeWrapper extends UpgradeWrapperBase implements ITickab
 
 	@Override
 	public void tick(EntityPlayer player, World world) {
-		if (cooldown > 0) {
-			cooldown--;
+		if (world.isRemote) {
 			return;
 		}
-		cooldown = 20;
-
-		ItemStack disc = getDisc();
 		NBTTagCompound nbt = getNbt();
-		if (disc != null && disc.getItem() instanceof ItemRecord && !nbt.getBoolean("playing")) {
-			world.playAuxSFXAtEntity(null, 1005, (int) player.posX, (int) player.posY, (int) player.posZ,
-					Item.getIdFromItem(disc.getItem()));
-			nbt.setBoolean("playing", true);
+		ItemStack disc = getDisc();
+		String discKey = disc == null ? "" : Item.getIdFromItem(disc.getItem()) + ":" + disc.getItemDamage();
+		String playingKey = nbt.getString("playingDisc");
+
+		if (discKey.equals(playingKey)) {
+			return; // already playing this disc
 		}
+
+		// stop the previous record at the position where it was started
+		if (!playingKey.isEmpty()) {
+			world.playAuxSFXAtEntity(null, 1005, nbt.getInteger("playingX"), nbt.getInteger("playingY"),
+					nbt.getInteger("playingZ"), 0);
+		}
+
+		if (!discKey.isEmpty() && disc.getItem() instanceof ItemRecord) {
+			int x = (int) player.posX;
+			int y = (int) player.posY;
+			int z = (int) player.posZ;
+			world.playAuxSFXAtEntity(null, 1005, x, y, z, Item.getIdFromItem(disc.getItem()));
+			nbt.setInteger("playingX", x);
+			nbt.setInteger("playingY", y);
+			nbt.setInteger("playingZ", z);
+		}
+
+		nbt.setString("playingDisc", discKey);
 	}
 }

@@ -30,28 +30,8 @@ public class GuiHandler implements IGuiHandler {
 
 	public static BackpackWrapper resolveWrapper(EntityPlayer player, World world, int x, int y, int z) {
 		BackpackWrapper wrapper = findWrapper(player, world, x, y, z);
-		if (wrapper == null) {
-			SophisticatedBackpacks.LOGGER.info("[SB-DEBUG] resolve side=" + (world.isRemote ? "C" : "S")
-					+ " x=" + x + " y=" + y + " -> null");
-		} else {
-			int items = 0;
-			StringBuilder indices = new StringBuilder();
-			for (int i = 0; i < wrapper.getSizeInventory(); i++) {
-				ItemStack st = wrapper.getStackInSlot(i);
-				if (st != null) {
-					items++;
-					if (indices.length() < 200) {
-						indices.append(i).append('=').append(st.getItem().getUnlocalizedName()).append('x')
-								.append(st.stackSize).append(',');
-					}
-				}
-			}
-			SophisticatedBackpacks.LOGGER.info("[SB-DEBUG] resolve side=" + (world.isRemote ? "C" : "S")
-					+ " x=" + x + " y=" + y + " z=" + z + " items=" + items + " stackId="
-					+ System.identityHashCode(wrapper.getBackpack()) + " hasNbt=" + wrapper.getBackpack().hasTagCompound()
-					+ " openTab=" + wrapper.getOpenTabId() + " item=" + wrapper.getBackpack().getItem().getUnlocalizedName()
-					+ " upgrades=" + wrapper.getNumberOfUpgradeSlots() + " size=" + wrapper.getSizeInventory()
-					+ " inv=[" + indices + "]");
+		if (wrapper != null) {
+			wrapper.setContext(player, world, x, y, z);
 		}
 		return wrapper;
 	}
@@ -61,9 +41,7 @@ public class GuiHandler implements IGuiHandler {
 		if (stack == null) {
 			return null;
 		}
-		BackpackWrapper wrapper = new BackpackWrapper(stack);
-		wrapper.setContext(player, world, x, y, z);
-		return wrapper;
+		return new BackpackWrapper(stack);
 	}
 
 	/** Resolves the current backpack ItemStack for the given GUI context (worn / item / block). */

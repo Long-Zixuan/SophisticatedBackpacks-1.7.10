@@ -34,8 +34,6 @@ public class RequestBackpackSyncMessage implements IMessage {
 				@Override
 				public void run() {
 					Container container = player.openContainer;
-					net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks.LOGGER.info("[SB-DEBUG] syncRequest container="
-							+ container.getClass().getSimpleName() + " slots=" + container.inventorySlots.size());
 					if (container instanceof BackpackContainer) {
 						for (int i = 0; i < container.inventorySlots.size(); i++) {
 							Slot slot = (Slot) container.inventorySlots.get(i);
