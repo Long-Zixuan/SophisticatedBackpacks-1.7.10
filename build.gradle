@@ -37,7 +37,7 @@ buildscript {
 
 apply plugin: 'forge'
 
-version = "1.7.10-alpha-1.0.0"
+version = "1.7.10-alpha-1.0.1"
 group = "net.p3pp3rf1y.sophisticatedbackpacks"
 archivesBaseName = "sophisticatedbackpacks"
 

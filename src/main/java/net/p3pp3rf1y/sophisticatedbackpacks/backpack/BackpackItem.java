@@ -223,9 +223,9 @@ public class BackpackItem extends ItemBase {
 		if (energyStorage != null) {
 			tooltip.add(energyStorage.getEnergyStored() + " FE / " + energyStorage.getMaxEnergyStored() + " FE");
 		}
-		if (!Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)) {
-			tooltip.add(net.minecraft.util.StatCollector.translateToLocal(BACKPACK_TOOLTIP + "press_for_contents")
-					.replace("%s", "\u00a7b" + net.minecraft.util.StatCollector.translateToLocal(BACKPACK_TOOLTIP + "shift") + "\u00a77"));
-		}
+		// if (!Keyboard.isKeyDown(Keyboard.KEY_LSHIFT)) {
+		// 	tooltip.add(net.minecraft.util.StatCollector.translateToLocal(BACKPACK_TOOLTIP + "press_for_contents")
+		// 			.replace("%s", "\u00a7b" + net.minecraft.util.StatCollector.translateToLocal(BACKPACK_TOOLTIP + "shift") + "\u00a77"));
+		// } //Temporarily delete this logic
 	}
 }
