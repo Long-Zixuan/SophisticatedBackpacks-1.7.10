@@ -273,6 +273,15 @@ public class BackpackWrapper implements IInventory {
 		}
 	}
 
+	private void writeSlotToNbt(int slot, ItemStack stack) {
+		NBTTagList list = getInventoryList();
+		NBTTagCompound itemTag = new NBTTagCompound();
+		if (stack != null) {
+			stack.writeToNBT(itemTag);
+		}
+		list.func_150304_a(slot, itemTag);
+	}
+
 	@Override
 	public ItemStack decrStackSize(int slot, int amount) {
 		ItemStack stack = getStackInSlot(slot);
@@ -281,11 +290,15 @@ public class BackpackWrapper implements IInventory {
 		}
 		if (stack.stackSize <= amount) {
 			cachedSlots[slot] = null;
+			writeSlotToNbt(slot, null);
 			return stack;
 		}
 		ItemStack result = stack.splitStack(amount);
 		if (stack.stackSize == 0) {
 			cachedSlots[slot] = null;
+			writeSlotToNbt(slot, null);
+		} else {
+			writeSlotToNbt(slot, stack);
 		}
 		markDirty();
 		return result;
@@ -295,6 +308,7 @@ public class BackpackWrapper implements IInventory {
 	public ItemStack getStackInSlotOnClosing(int slot) {
 		ItemStack stack = getStackInSlot(slot);
 		cachedSlots[slot] = null;
+		writeSlotToNbt(slot, null);
 		return stack;
 	}
 
@@ -307,6 +321,7 @@ public class BackpackWrapper implements IInventory {
 			loadCachedSlots();
 		}
 		cachedSlots[slot] = stack == null ? null : stack.copy();
+		writeSlotToNbt(slot, cachedSlots[slot]);
 		markDirty();
 	}
 
@@ -374,6 +389,12 @@ public class BackpackWrapper implements IInventory {
 
 	@Override
 	public void markDirty() {
+		if (contextWorld != null && contextY >= 0 && !contextWorld.isRemote) {
+			net.minecraft.tileentity.TileEntity te = contextWorld.getTileEntity(contextX, contextY, contextZ);
+			if (te != null) {
+				te.markDirty();
+			}
+		}
 	}
 
 	@Override
