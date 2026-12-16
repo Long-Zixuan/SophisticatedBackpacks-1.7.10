@@ -6,9 +6,10 @@ import net.minecraft.entity.Entity;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Port of the 1.16 {@code BackpackModel} (cloth / border / pouches / straps), authored in the same
- * model coordinates (pixels, y up, renderer origin at 0,24,0) and using the 64x64 entity texture
- * {@code textures/entity/backpack.png}. Cloth and border parts are tinted per backpack.
+ * Port of the 1.16 {@code BackpackModel} (cloth / border / pouches / straps / clips), authored in the
+ * same model coordinates (pixels, y up, renderer origin at 0,24,0) and using the 64x64 entity texture
+ * {@code textures/entity/backpack.png}. Cloth and border parts are tinted per backpack; the clips
+ * (buckles) use a per-tier row of that texture so each material looks different.
  */
 public class ModelBackpack extends ModelBase {
 	private final ModelRenderer cloth;
@@ -23,6 +24,11 @@ public class ModelBackpack extends ModelBase {
 	private final ModelRenderer fabricFront;
 	private final ModelRenderer fabricLeft;
 	private final ModelRenderer fabricRight;
+
+	private final ModelRenderer[] clipsBody = new ModelRenderer[5];
+	private final ModelRenderer[] clipsLeftPouches = new ModelRenderer[5];
+	private final ModelRenderer[] clipsRightPouches = new ModelRenderer[5];
+	private final ModelRenderer[] clipsFrontPouch = new ModelRenderer[5];
 
 	public ModelBackpack() {
 		textureWidth = 64;
@@ -137,9 +143,80 @@ public class ModelBackpack extends ModelBase {
 		fabric.addBox(0.0F, -5.5F, 2.5F, 1, 4, 7);
 		fabric.setTextureOffset(0, 44);
 		fabric.addBox(5.5F, -5.5F, 2.5F, 1, 4, 7);
+
+		// per-tier clips (buckles): each tier occupies a 3px band of the entity texture
+		for (int tier = 0; tier < 5; tier++) {
+			int y = 29 + tier * 3;
+			clipsBody[tier] = bodyClips(y);
+			clipsLeftPouches[tier] = leftPouchesClips(y);
+			clipsRightPouches[tier] = rightPouchesClips(y);
+			clipsFrontPouch[tier] = frontPouchClips(y);
+		}
+	}
+
+	private ModelRenderer bodyClips(int y) {
+		ModelRenderer m = new ModelRenderer(this);
+		m.setRotationPoint(0.0F, 24.0F, 0.0F);
+		m.setTextureOffset(22, y);
+		m.addBox(-3.25F, -9.5F, -3.5F, 1, 2, 1);
+		m.setTextureOffset(25, y);
+		m.addBox(2.25F, -9.5F, -3.5F, 1, 2, 1);
+		return m;
+	}
+
+	private ModelRenderer leftPouchesClips(int y) {
+		ModelRenderer m = new ModelRenderer(this);
+		m.setRotationPoint(0.0F, 24.0F, 0.0F);
+		m.setTextureOffset(18, y);
+		m.addBox(-6.25F, -10.0F, -0.5F, 1, 2, 1);
+		m.setTextureOffset(6, y);
+		m.addBox(-7.25F, -5.0F, -0.5F, 1, 2, 1);
+		return m;
+	}
+
+	private ModelRenderer rightPouchesClips(int y) {
+		ModelRenderer m = new ModelRenderer(this);
+		m.setRotationPoint(0.0F, 24.0F, 0.0F);
+		m.mirror = true;
+		m.setTextureOffset(6, y);
+		m.addBox(6.25F, -5.0F, -0.5F, 1, 2, 1);
+		m.setTextureOffset(18, y);
+		m.addBox(5.25F, -10.0F, -0.5F, 1, 2, 1);
+		m.mirror = false;
+		return m;
+	}
+
+	private ModelRenderer frontPouchClips(int y) {
+		ModelRenderer m = new ModelRenderer(this);
+		m.setRotationPoint(0.0F, 24.0F, 0.0F);
+		m.setTextureOffset(0, y);
+		m.addBox(2.0F, -5.0F, -5.25F, 1, 2, 1);
+		m.setTextureOffset(3, y);
+		m.addBox(-3.0F, -5.0F, -5.25F, 1, 2, 1);
+		return m;
+	}
+
+	public static int getTierIndex(String tierName) {
+		if ("iron".equals(tierName)) {
+			return 1;
+		}
+		if ("gold".equals(tierName)) {
+			return 2;
+		}
+		if ("diamond".equals(tierName)) {
+			return 3;
+		}
+		if ("netherite".equals(tierName)) {
+			return 4;
+		}
+		return 0;
 	}
 
 	public void renderModel(int clothColor, int borderColor, float scale) {
+		renderModel(clothColor, borderColor, 0, scale);
+	}
+
+	public void renderModel(int clothColor, int borderColor, int tier, float scale) {
 		float clothRed = ((clothColor >> 16) & 255) / 255.0F;
 		float clothGreen = ((clothColor >> 8) & 255) / 255.0F;
 		float clothBlue = (clothColor & 255) / 255.0F;
@@ -147,12 +224,20 @@ public class ModelBackpack extends ModelBase {
 		float borderGreen = ((borderColor >> 8) & 255) / 255.0F;
 		float borderBlue = (borderColor & 255) / 255.0F;
 
-		// straps and buckles are untinted
+		if (tier < 0 || tier > 4) {
+			tier = 0;
+		}
+
+		// straps and clips (buckles) are untinted
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 		fabricLeft.render(scale);
+		clipsLeftPouches[tier].render(scale);
 		fabricRight.render(scale);
+		clipsRightPouches[tier].render(scale);
 		fabricFront.render(scale);
+		clipsFrontPouch[tier].render(scale);
 		fabric.render(scale);
+		clipsBody[tier].render(scale);
 
 		// pouches are cloth colored, their trims use the border color
 		GL11.glColor4f(clothRed, clothGreen, clothBlue, 1.0F);

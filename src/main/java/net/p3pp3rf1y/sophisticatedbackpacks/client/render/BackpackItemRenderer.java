@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.IItemRenderer;
+import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.model.ModelBackpack;
 import org.lwjgl.opengl.GL11;
@@ -43,6 +44,8 @@ public class BackpackItemRenderer implements IItemRenderer {
 			return;
 		}
 		BackpackWrapper wrapper = new BackpackWrapper(item);
+		int tier = item.getItem() instanceof BackpackItem
+				? ModelBackpack.getTierIndex(((BackpackItem) item.getItem()).getTierName()) : 0;
 		Minecraft.getMinecraft().getTextureManager().bindTexture(BACKPACK_TEXTURE);
 		GL11.glPushMatrix();
 
@@ -50,14 +53,14 @@ public class BackpackItemRenderer implements IItemRenderer {
 			// dropped item: Forge has already translated to the entity, applied the spin and the 0.25 scale;
 			// render the model centered on the origin.
 			GL11.glTranslatef(-0.5F, -HALF_MODEL_HEIGHT, -0.5F);
-			renderModelBlockSpace(wrapper);
+			renderModelBlockSpace(wrapper, tier);
 		} else if (type == ItemRenderType.EQUIPPED || type == ItemRenderType.EQUIPPED_FIRST_PERSON) {
 			// held: renderEquippedItem already translated by (-0.5, -0.5, -0.5); center the model height so
 			// the backpack sits centered in the hand instead of hanging below it.
 			GL11.glTranslatef(0.0F, 0.5F - HALF_MODEL_HEIGHT, 0.0F);
-			renderModelBlockSpace(wrapper);
+			renderModelBlockSpace(wrapper, tier);
 		} else {
-			renderModelBlockSpace(wrapper);
+			renderModelBlockSpace(wrapper, tier);
 		}
 
 		GL11.glPopMatrix();
@@ -65,11 +68,11 @@ public class BackpackItemRenderer implements IItemRenderer {
 	}
 
 	/** Renders the model in block-item space: base at y=0, centered in X/Z at 0.5 (matches the placed block TESR). */
-	private void renderModelBlockSpace(BackpackWrapper wrapper) {
+	private void renderModelBlockSpace(BackpackWrapper wrapper, int tier) {
 		GL11.glTranslatef(0.5F, 0.0F, 0.5F);
 		GL11.glScalef(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
 		GL11.glTranslatef(0.0F, 24.0F, 0.0F);
 		GL11.glRotatef(180.0F, 1.0F, 0.0F, 0.0F);
-		model.renderModel(wrapper.getClothColor(), wrapper.getBorderColor(), 1.0F);
+		model.renderModel(wrapper.getClothColor(), wrapper.getBorderColor(), tier, 1.0F);
 	}
 }

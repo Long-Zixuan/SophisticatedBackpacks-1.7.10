@@ -60,6 +60,10 @@ public class BackpackItem extends ItemBase {
 		return numberOfUpgradeSlots;
 	}
 
+	public String getTierName() {
+		return tierName;
+	}
+
 	public Block getBlock() {
 		return block;
 	}

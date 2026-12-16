@@ -27,6 +27,8 @@ public class BackpackLayer {
 		BackpackWrapper wrapper = new BackpackWrapper(backpack);
 		int clothColor = wrapper.getClothColor();
 		int borderColor = wrapper.getBorderColor();
+		int tier = backpack.getItem() instanceof BackpackItem
+				? ModelBackpack.getTierIndex(((BackpackItem) backpack.getItem()).getTierName()) : 0;
 		Minecraft.getMinecraft().getTextureManager().bindTexture(BACKPACK_TEXTURE);
 		GL11.glPushMatrix();
 		// The 1.7.10 living render context applies the same glScalef(-1,-1,1) and
@@ -37,7 +39,7 @@ public class BackpackLayer {
 		}
 		GL11.glRotatef(180.0F, 0.0F, 1.0F, 0.0F);
 		GL11.glTranslatef(0.0F, -0.75F, -0.3F);
-		model.renderModel(clothColor, borderColor, 0.0625F);
+		model.renderModel(clothColor, borderColor, tier, 0.0625F);
 		GL11.glPopMatrix();
 		GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
 	}
