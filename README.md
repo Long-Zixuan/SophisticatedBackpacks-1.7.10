@@ -28,6 +28,14 @@ You can even experience the content of the new version
 
 This module is not dependent on any other mod - ET Futurum Requiem
 
+### About copper backpacks
+You can use copper ingots to craft a copper backpack
+You don't necessarily have to use the copper ingots from the "Et Futurum Requiem" mod. You can use copper ingots from other mod (such as Industrial Craft 2) to upgrade your backpack to a copper backpack
+Of course, if you haven't installed these mod, it won't affect your gameplay. You can directly upgrade to a iron backpack using the existing one
+![](./screenshot/img7.png)
+
+![](./screenshot/img8.png)
+
 ## Credits
 
 - Original Java Edition mod **Sophisticated Backpacks** by **P3pp3rF1y** — item names, textures, models and game design originate from that project. Please respect the original project's license.
