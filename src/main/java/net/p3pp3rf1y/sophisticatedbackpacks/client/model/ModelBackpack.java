@@ -25,10 +25,10 @@ public class ModelBackpack extends ModelBase {
 	private final ModelRenderer fabricLeft;
 	private final ModelRenderer fabricRight;
 
-	private final ModelRenderer[] clipsBody = new ModelRenderer[5];
-	private final ModelRenderer[] clipsLeftPouches = new ModelRenderer[5];
-	private final ModelRenderer[] clipsRightPouches = new ModelRenderer[5];
-	private final ModelRenderer[] clipsFrontPouch = new ModelRenderer[5];
+	private final ModelRenderer[] clipsBody = new ModelRenderer[6];
+	private final ModelRenderer[] clipsLeftPouches = new ModelRenderer[6];
+	private final ModelRenderer[] clipsRightPouches = new ModelRenderer[6];
+	private final ModelRenderer[] clipsFrontPouch = new ModelRenderer[6];
 
 	public ModelBackpack() {
 		textureWidth = 64;
@@ -108,7 +108,7 @@ public class ModelBackpack extends ModelBase {
 
 		fabricFront = new ModelRenderer(this);
 		fabricFront.setRotationPoint(-3.25F, 16.0F, -6.0F);
-		fabricFront.setTextureOffset(0, 55);
+		fabricFront.setTextureOffset(0, 58);
 		fabricFront.mirror = true;
 		fabricFront.addBox(-0.75F, 3.0F, 1.0F, 8, 1, 2);
 		fabricFront.mirror = false;
@@ -116,17 +116,17 @@ public class ModelBackpack extends ModelBase {
 		fabricRight = new ModelRenderer(this);
 		fabricRight.setRotationPoint(-3.25F, 16.0F, -6.0F);
 		fabricRight.mirror = true;
-		fabricRight.setTextureOffset(32, 49);
+		fabricRight.setTextureOffset(32, 52);
 		fabricRight.addBox(8.25F, -2.0F, 3.5F, 1, 1, 5);
-		fabricRight.setTextureOffset(8, 45);
+		fabricRight.setTextureOffset(8, 48);
 		fabricRight.addBox(8.25F, 3.0F, 3.5F, 2, 1, 5);
 		fabricRight.mirror = false;
 
 		fabricLeft = new ModelRenderer(this);
 		fabricLeft.setRotationPoint(-3.25F, 16.0F, -6.0F);
-		fabricLeft.setTextureOffset(32, 49);
+		fabricLeft.setTextureOffset(32, 52);
 		fabricLeft.addBox(-2.75F, -2.0F, 3.5F, 1, 1, 5);
-		fabricLeft.setTextureOffset(8, 45);
+		fabricLeft.setTextureOffset(8, 48);
 		fabricLeft.addBox(-3.75F, 3.0F, 3.5F, 2, 1, 5);
 
 		fabric = new ModelRenderer(this);
@@ -139,13 +139,13 @@ public class ModelBackpack extends ModelBase {
 		fabric.setTextureOffset(44, 0);
 		fabric.addBox(1.25F, -5.75F, 5.75F, 4, 1, 1);
 		fabric.mirror = false;
-		fabric.setTextureOffset(16, 44);
+		fabric.setTextureOffset(16, 47);
 		fabric.addBox(0.0F, -5.5F, 2.5F, 1, 4, 7);
-		fabric.setTextureOffset(0, 44);
+		fabric.setTextureOffset(0, 47);
 		fabric.addBox(5.5F, -5.5F, 2.5F, 1, 4, 7);
 
 		// per-tier clips (buckles): each tier occupies a 3px band of the entity texture
-		for (int tier = 0; tier < 5; tier++) {
+		for (int tier = 0; tier < 6; tier++) {
 			int y = 29 + tier * 3;
 			clipsBody[tier] = bodyClips(y);
 			clipsLeftPouches[tier] = leftPouchesClips(y);
@@ -197,17 +197,20 @@ public class ModelBackpack extends ModelBase {
 	}
 
 	public static int getTierIndex(String tierName) {
-		if ("iron".equals(tierName)) {
+		if ("copper".equals(tierName)) {
 			return 1;
 		}
-		if ("gold".equals(tierName)) {
+		if ("iron".equals(tierName)) {
 			return 2;
 		}
-		if ("diamond".equals(tierName)) {
+		if ("gold".equals(tierName)) {
 			return 3;
 		}
-		if ("netherite".equals(tierName)) {
+		if ("diamond".equals(tierName)) {
 			return 4;
+		}
+		if ("netherite".equals(tierName)) {
+			return 5;
 		}
 		return 0;
 	}
@@ -224,7 +227,7 @@ public class ModelBackpack extends ModelBase {
 		float borderGreen = ((borderColor >> 8) & 255) / 255.0F;
 		float borderBlue = (borderColor & 255) / 255.0F;
 
-		if (tier < 0 || tier > 4) {
+		if (tier < 0 || tier > 5) {
 			tier = 0;
 		}
 

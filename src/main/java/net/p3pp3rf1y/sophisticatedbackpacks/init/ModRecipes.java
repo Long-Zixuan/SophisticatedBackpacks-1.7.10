@@ -40,9 +40,18 @@ public final class ModRecipes {
 		addBackpack(new ItemStack(ModItems.BACKPACK),
 				"SLS", "SCS", "LLL",
 				'L', "leather", 'C', "chestWood", 'S', Items.string);
+		// copper uses the OreDictionary "ingotCopper" entry, so it works with any mod that adds a
+		// copper ingot (IC2, Thermal Expansion, Forestry, Tinker's Construct, Et Futurum, ...). The
+		// recipe is simply unmatched when no such mod is present, so the mod stays decoupled.
+		addBackpack(new ItemStack(ModItems.COPPER_BACKPACK),
+				"CCC", "CBC", "CCC",
+				'C', "ingotCopper", 'B', ModItems.BACKPACK);
 		addBackpack(new ItemStack(ModItems.IRON_BACKPACK),
 				"III", "IBI", "III",
 				'I', "ingotIron", 'B', ModItems.BACKPACK);
+		addBackpack(new ItemStack(ModItems.IRON_BACKPACK),
+				" I ", "IBI", " I ",
+				'I', "ingotIron", 'B', ModItems.COPPER_BACKPACK);
 		addBackpack(new ItemStack(ModItems.GOLD_BACKPACK),
 				"GGG", "GBG", "GGG",
 				'G', "ingotGold", 'B', ModItems.IRON_BACKPACK);

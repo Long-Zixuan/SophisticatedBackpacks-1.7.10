@@ -17,6 +17,7 @@ public final class ModItems {
 	private ModItems() {}
 
 	public static BackpackItem BACKPACK;
+	public static BackpackItem COPPER_BACKPACK;
 	public static BackpackItem IRON_BACKPACK;
 	public static BackpackItem GOLD_BACKPACK;
 	public static BackpackItem DIAMOND_BACKPACK;
@@ -72,6 +73,8 @@ public final class ModItems {
 
 		BACKPACK = RegistryHelper.registerItem(
 				new BackpackItem("leather", cfg.leatherBackpack.inventorySlotCount, cfg.leatherBackpack.upgradeSlotCount, ModBlocks.BACKPACK), "backpack");
+		COPPER_BACKPACK = RegistryHelper.registerItem(
+				new BackpackItem("copper", cfg.copperBackpack.inventorySlotCount, cfg.copperBackpack.upgradeSlotCount, ModBlocks.COPPER_BACKPACK), "copper_backpack");
 		IRON_BACKPACK = RegistryHelper.registerItem(
 				new BackpackItem("iron", cfg.ironBackpack.inventorySlotCount, cfg.ironBackpack.upgradeSlotCount, ModBlocks.IRON_BACKPACK), "iron_backpack");
 		GOLD_BACKPACK = RegistryHelper.registerItem(
@@ -135,6 +138,7 @@ public final class ModItems {
 
 	private static void registerDispenseBehaviors() {
 		BlockDispenser.dispenseBehaviorRegistry.putObject(BACKPACK, new BackpackDispenseBehavior());
+		BlockDispenser.dispenseBehaviorRegistry.putObject(COPPER_BACKPACK, new BackpackDispenseBehavior());
 		BlockDispenser.dispenseBehaviorRegistry.putObject(IRON_BACKPACK, new BackpackDispenseBehavior());
 		BlockDispenser.dispenseBehaviorRegistry.putObject(GOLD_BACKPACK, new BackpackDispenseBehavior());
 		BlockDispenser.dispenseBehaviorRegistry.putObject(DIAMOND_BACKPACK, new BackpackDispenseBehavior());

@@ -1,4 +1,5 @@
 tile.sophisticatedbackpacks.backpack.name=Backpack
+tile.sophisticatedbackpacks.copper_backpack.name=Copper Backpack
 tile.sophisticatedbackpacks.diamond_backpack.name=Diamond Backpack
 tile.sophisticatedbackpacks.gold_backpack.name=Gold Backpack
 tile.sophisticatedbackpacks.iron_backpack.name=Iron Backpack
@@ -271,6 +272,7 @@ item.sophisticatedbackpacks.compacting_upgrade.name=Compacting Upgrade
 item.sophisticatedbackpacks.compacting_upgrade.tooltip=Compacts items into their compressed variants\nOnly 2x2 recipes
 item.sophisticatedbackpacks.crafting_upgrade.name=Crafting Upgrade
 item.sophisticatedbackpacks.crafting_upgrade.tooltip=Crafting table in an upgrade tab
+item.sophisticatedbackpacks.copper_backpack.name=Copper Backpack
 item.sophisticatedbackpacks.deposit_upgrade.name=Deposit Upgrade
 item.sophisticatedbackpacks.deposit_upgrade.tooltip=Deposits items from backpack into sneak right clicked inventory
 item.sophisticatedbackpacks.diamond_backpack.name=Diamond Backpack

@@ -78,6 +78,7 @@ public class Config {
 		public final EnabledItems enabledItems = new EnabledItems();
 		public final DisallowedItems disallowedItems = new DisallowedItems();
 		public final BackpackConfig leatherBackpack = new BackpackConfig("leatherBackpack", "Leather", 27, 1);
+		public final BackpackConfig copperBackpack = new BackpackConfig("copperBackpack", "Copper", 45, 1);
 		public final BackpackConfig ironBackpack = new BackpackConfig("ironBackpack", "Iron", 54, 2);
 		public final BackpackConfig goldBackpack = new BackpackConfig("goldBackpack", "Gold", 81, 3);
 		public final BackpackConfig diamondBackpack = new BackpackConfig("diamondBackpack", "Diamond", 108, 5);
@@ -124,6 +125,7 @@ public class Config {
 			enabledItems.load(cfg);
 			disallowedItems.load(cfg);
 			leatherBackpack.load(cfg);
+			copperBackpack.load(cfg);
 			ironBackpack.load(cfg);
 			goldBackpack.load(cfg);
 			diamondBackpack.load(cfg);

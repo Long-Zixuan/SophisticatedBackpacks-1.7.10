@@ -50,6 +50,7 @@ public final class ClientEventHandler {
 		ClientRegistry.bindTileEntitySpecialRenderer(BackpackTileEntity.class, new BackpackTESR());
 		BackpackItemRenderer backpackItemRenderer = new BackpackItemRenderer();
 		MinecraftForgeClient.registerItemRenderer(ModItems.BACKPACK, backpackItemRenderer);
+		MinecraftForgeClient.registerItemRenderer(ModItems.COPPER_BACKPACK, backpackItemRenderer);
 		MinecraftForgeClient.registerItemRenderer(ModItems.IRON_BACKPACK, backpackItemRenderer);
 		MinecraftForgeClient.registerItemRenderer(ModItems.GOLD_BACKPACK, backpackItemRenderer);
 		MinecraftForgeClient.registerItemRenderer(ModItems.DIAMOND_BACKPACK, backpackItemRenderer);

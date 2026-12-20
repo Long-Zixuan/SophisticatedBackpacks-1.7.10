@@ -7,7 +7,7 @@ import net.minecraftforge.oredict.ShapedOreRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 
 /**
- * Shaped recipe for upgrading a backpack (leather-&gt;iron-&gt;gold-&gt;diamond) that preserves the
+ * Shaped recipe for upgrading a backpack (leather-&gt;copper-&gt;iron-&gt;gold-&gt;diamond) that preserves the
  * source backpack's NBT (contents, colors, settings) on the result.
  */
 public class BackpackUpgradeRecipe extends ShapedOreRecipe {

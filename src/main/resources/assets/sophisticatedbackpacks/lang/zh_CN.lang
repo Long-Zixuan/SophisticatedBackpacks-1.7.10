@@ -1,4 +1,5 @@
 tile.sophisticatedbackpacks.backpack.name=背包
+tile.sophisticatedbackpacks.copper_backpack.name=铜制背包
 tile.sophisticatedbackpacks.diamond_backpack.name=钻石背包
 tile.sophisticatedbackpacks.gold_backpack.name=金制背包
 tile.sophisticatedbackpacks.iron_backpack.name=铁制背包
@@ -274,6 +275,7 @@ item.sophisticatedbackpacks.compacting_upgrade.name=压缩升级
 item.sophisticatedbackpacks.compacting_upgrade.tooltip=将物品压缩为对应的压缩变体\n仅 2x2 配方
 item.sophisticatedbackpacks.crafting_upgrade.name=合成升级
 item.sophisticatedbackpacks.crafting_upgrade.tooltip=升级插槽内的工作台
+item.sophisticatedbackpacks.copper_backpack.name=铜制背包
 item.sophisticatedbackpacks.deposit_upgrade.name=卸货升级
 item.sophisticatedbackpacks.deposit_upgrade.tooltip=手持背包 Shift 右击容器卸载物品
 item.sophisticatedbackpacks.diamond_backpack.name=钻石背包

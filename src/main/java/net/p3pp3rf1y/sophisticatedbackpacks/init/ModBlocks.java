@@ -10,6 +10,7 @@ public final class ModBlocks {
 	private ModBlocks() {}
 
 	public static BackpackBlock BACKPACK;
+	public static BackpackBlock COPPER_BACKPACK;
 	public static BackpackBlock IRON_BACKPACK;
 	public static BackpackBlock GOLD_BACKPACK;
 	public static BackpackBlock DIAMOND_BACKPACK;
@@ -17,6 +18,7 @@ public final class ModBlocks {
 
 	public static void registerBlocks() {
 		BACKPACK = RegistryHelper.registerBlock(new BackpackBlock(), "backpack");
+		COPPER_BACKPACK = RegistryHelper.registerBlock(new BackpackBlock(), "copper_backpack");
 		IRON_BACKPACK = RegistryHelper.registerBlock(new BackpackBlock(), "iron_backpack");
 		GOLD_BACKPACK = RegistryHelper.registerBlock(new BackpackBlock(), "gold_backpack");
 		DIAMOND_BACKPACK = RegistryHelper.registerBlock(new BackpackBlock(), "diamond_backpack");
