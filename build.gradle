@@ -37,7 +37,7 @@ buildscript {
 
 apply plugin: 'forge'
 
-version = "1.7.10-alpha-1.0.2"
+version = "1.7.10-alpha-1.0.2.1"
 group = "net.p3pp3rf1y.sophisticatedbackpacks"
 archivesBaseName = "sophisticatedbackpacks"
 
@@ -93,8 +93,22 @@ compileJava {
     options.encoding = "UTF-8"
 }
 
+// Desktop-only helper shown when the packaged jar is double-clicked or run with "java -jar".
+// It uses only JDK classes, is not annotated with @Mod and is never referenced by the mod's
+// game code, so Minecraft never loads or runs it.
+sourceSets {
+    main {
+        java {
+            srcDir 'src/desktop/java'
+        }
+    }
+}
+
 jar {
     manifest {
-        attributes 'FMLCorePluginContainsFMLMod': 'true'
+        attributes(
+                'FMLCorePluginContainsFMLMod': 'true',
+                'Main-Class': 'net.p3pp3rf1y.sophisticatedbackpacks.desktop.LaunchWarn'
+        )
     }
 }
