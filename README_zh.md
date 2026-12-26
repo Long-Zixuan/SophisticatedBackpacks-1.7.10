@@ -45,3 +45,7 @@
 ## 致谢
 
 - 原始 Java 版模组 **Sophisticated Backpacks**，作者 **P3pp3rF1y** —— 物品名称、贴图、模型与玩法设计均来自该项目，请遵守原项目的许可协议。
+
+## 许可协议
+
+本项目采用 [GNU 通用公共许可证第 3 版（GPLv3）](LICENSE)。本项目是 P3pp3rF1y 的 Sophisticated Backpacks 的 1.7.10 移植版，原项目同样采用 GPLv3。版权归属与修改说明见 [NOTICE](NOTICE)。

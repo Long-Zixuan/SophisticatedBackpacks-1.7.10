@@ -39,3 +39,7 @@ Of course, if you haven't installed these mod, it won't affect your gameplay. Yo
 ## Credits
 
 - Original Java Edition mod **Sophisticated Backpacks** by **P3pp3rF1y** — item names, textures, models and game design originate from that project. Please respect the original project's license.
+
+## License
+
+This project is licensed under the [GNU General Public License, version 3](LICENSE). It is a port of Sophisticated Backpacks by P3pp3rF1y, which is also licensed under GPLv3. See [NOTICE](NOTICE) for attribution and modification details.

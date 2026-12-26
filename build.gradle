@@ -105,6 +105,9 @@ sourceSets {
 }
 
 jar {
+    from(file('LICENSE'))
+    from(file('NOTICE'))
+
     manifest {
         attributes(
                 'FMLCorePluginContainsFMLMod': 'true',
